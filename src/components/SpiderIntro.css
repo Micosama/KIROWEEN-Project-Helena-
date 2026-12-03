@@ -1,17 +1,22 @@
 /* ==========================================================================
    Spider intro. Self-contained: removing this file and SpiderIntro.tsx
-   removes the feature. Only transform and opacity are animated.
+   removes the feature. Only transform and opacity are animated. The fur
+   filter lives on a static layer and is never animated.
 
-   Scene: a dark corrugated-metal wall, dim light from above, a slow push-in,
-   and a giant spider creeping toward the camera in five short steps.
-   Timeline (3.8s): approach 0-3.4s, overlay fades out 3.4-3.8s to reveal the page.
-   The clock starts only once the image is loaded (see .is-ready).
+   Timeline (3.8s):
+     0.0-2.8s  she creeps toward the camera, legs stepping one at a time
+     2.1-2.8s  she stops and rears up, fangs open, eyes brighten
+     2.8-3.4s  lunge: she fills the screen
+     3.4-3.8s  the overlay fades out to reveal the page
+   No flashing: every brightness change is a smooth ramp.
+   The clock starts only after the first paint (see .is-ready).
    ========================================================================== */
 
 .si-overlay {
-  --si-w: 60vw;      /* spider width at the start of the approach (before scaling) */
-  --si-start: 0.42;  /* scale at the start (far away) */
-  --si-end: 1.8;     /* scale at the end (close). 60vw x 1.8 = 108vw, so the photo's edges leave the screen */
+  --si-w: 76vw;      /* spider width at scale 1 (desktop) */
+  --si-start: 0.5;   /* scale when she first appears, far away */
+  --si-mid: 1;       /* scale when she stops to rear up */
+  --si-end: 1.5;     /* scale at the end of the lunge */
   --si-accent: var(--accent, #b8f34a);
   position: fixed;
   inset: 0;
@@ -23,14 +28,14 @@
   animation: si-overlay-out 0.4s ease-in 3.4s forwards;
 }
 @media (max-width: 700px) {
-  .si-overlay { --si-w: 90vw; --si-end: 1.25; } /* 90vw x 1.25 = 112vw */
+  .si-overlay { --si-w: 100vw; --si-end: 1.9; }
 }
 .si-overlay.is-leaving {
   pointer-events: none;
   animation: si-quit 0.25s ease forwards;
 }
 
-/* hold everything still until the image is ready, so load time does not eat the animation */
+/* hold everything still until the first paint, so rasterising the artwork does not eat the animation */
 .si-overlay:not(.is-ready),
 .si-overlay:not(.is-ready) * {
   animation-play-state: paused;
@@ -38,24 +43,20 @@
 
 .si-scene { position: absolute; inset: 0; }
 
-/* ---------- the wall: corrugated metal, static texture, slow push-in ---------- */
+/* ---------- the wall: dark corrugated metal, static texture, slow push-in ---------- */
 .si-wall {
   position: absolute;
   inset: -8%;
   background:
-    /* grime and rust stains */
     radial-gradient(38% 30% at 18% 72%, rgba(90, 48, 24, 0.22), transparent 70%),
     radial-gradient(30% 38% at 86% 28%, rgba(70, 58, 44, 0.18), transparent 70%),
-    radial-gradient(60% 24% at 50% 100%, rgba(0, 0, 0, 0.55), transparent 80%),
-    /* sheet seams */
-    linear-gradient(to bottom, transparent calc(34% - 1px), rgba(0, 0, 0, 0.7) 34%, rgba(255, 255, 255, 0.05) calc(34% + 2px), transparent calc(34% + 4px)),
-    linear-gradient(to bottom, transparent calc(71% - 1px), rgba(0, 0, 0, 0.7) 71%, rgba(255, 255, 255, 0.05) calc(71% + 2px), transparent calc(71% + 4px)),
-    /* corrugation: valley, rising slope, specular crest, falling slope, valley */
-    repeating-linear-gradient(90deg, #050607 0, #11151a 6px, #232a31 11px, #141a1f 16px, #050607 24px);
+    radial-gradient(60% 24% at 50% 100%, rgba(0, 0, 0, 0.6), transparent 80%),
+    linear-gradient(to bottom, transparent calc(34% - 1px), rgba(0, 0, 0, 0.75) 34%, rgba(255, 255, 255, 0.04) calc(34% + 2px), transparent calc(34% + 4px)),
+    linear-gradient(to bottom, transparent calc(71% - 1px), rgba(0, 0, 0, 0.75) 71%, rgba(255, 255, 255, 0.04) calc(71% + 2px), transparent calc(71% + 4px)),
+    repeating-linear-gradient(90deg, #040506 0, #0e1216 6px, #1c2227 11px, #10151a 16px, #040506 24px);
   animation: si-push 3.8s ease-in-out both;
   will-change: transform;
 }
-/* fine grain, rasterised once */
 .si-wall::after {
   content: '';
   position: absolute;
@@ -69,12 +70,45 @@
   to   { transform: scale(1.12); }
 }
 
+/* cobwebs in the top corners */
+.si-web {
+  position: absolute;
+  top: 0;
+  width: 46vmin;
+  aspect-ratio: 1;
+  opacity: 0.22;
+  pointer-events: none;
+}
+.si-web-l { left: 0; }
+.si-web-r { right: 0; transform: scaleX(-1); }
+.si-web svg { display: block; width: 100%; height: 100%; }
+
 /* dim, cold light from above */
 .si-light {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(70% 55% at 50% 22%, rgba(150, 168, 185, 0.2), transparent 72%);
+  background: radial-gradient(70% 55% at 50% 20%, rgba(150, 168, 185, 0.15), transparent 72%);
+}
+
+/* the eyes light the wall orange as she gets close (opacity only) */
+.si-spill {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 150vmin;
+  height: 150vmin;
+  margin: -75vmin 0 0 -75vmin;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 110, 10, 0.34) 0, rgba(255, 80, 0, 0.12) 30%, rgba(255, 60, 0, 0) 56%);
+  opacity: 0;
+  animation: si-spill 3.4s ease-in-out both;
+}
+@keyframes si-spill {
+  0%   { opacity: 0; }
+  55%  { opacity: 0.2; }
+  80%  { opacity: 0.8; }
+  100% { opacity: 1; }
 }
 
 /* dark edges, over everything */
@@ -82,110 +116,126 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse 85% 80% at 50% 46%, transparent 38%, rgba(0, 0, 0, 0.88) 100%);
+  background: radial-gradient(ellipse 80% 75% at 50% 46%, transparent 30%, rgba(0, 0, 0, 0.92) 100%);
 }
 
 /* ---------- the spider ---------- */
 
-/* five short steps toward the camera: surge forward, then hold while the body settles */
+/* creep toward the camera, then lunge */
 .si-approach {
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: 52%;
   width: var(--si-w);
   margin-left: calc(var(--si-w) / -2);
   will-change: transform, opacity;
-  animation: si-approach 3.4s ease-out both;
+  animation: si-approach 3.4s ease-in-out both;
 }
 @keyframes si-approach {
-  0%   { opacity: 0;  transform: translate3d(0, calc(-50% - 9vh), 0) scale(var(--si-start)); }
-  8%   { opacity: 1; }
-  14%  { transform: translate3d(0, calc(-50% - 6.6vh), 0) scale(calc(var(--si-start) + (var(--si-end) - var(--si-start)) * 0.2)); }
-  20%  { transform: translate3d(0, calc(-50% - 6.5vh), 0) scale(calc(var(--si-start) + (var(--si-end) - var(--si-start)) * 0.205)); }
-  34%  { transform: translate3d(0, calc(-50% - 4.2vh), 0) scale(calc(var(--si-start) + (var(--si-end) - var(--si-start)) * 0.4)); }
-  40%  { transform: translate3d(0, calc(-50% - 4.1vh), 0) scale(calc(var(--si-start) + (var(--si-end) - var(--si-start)) * 0.405)); }
-  54%  { transform: translate3d(0, calc(-50% - 1.8vh), 0) scale(calc(var(--si-start) + (var(--si-end) - var(--si-start)) * 0.6)); }
-  60%  { transform: translate3d(0, calc(-50% - 1.7vh), 0) scale(calc(var(--si-start) + (var(--si-end) - var(--si-start)) * 0.605)); }
-  74%  { transform: translate3d(0, calc(-50% + 0.6vh), 0) scale(calc(var(--si-start) + (var(--si-end) - var(--si-start)) * 0.8)); }
-  80%  { transform: translate3d(0, calc(-50% + 0.7vh), 0) scale(calc(var(--si-start) + (var(--si-end) - var(--si-start)) * 0.805)); }
-  94%  { transform: translate3d(0, calc(-50% + 3vh), 0) scale(var(--si-end)); }
-  100% { opacity: 1; transform: translate3d(0, calc(-50% + 3.1vh), 0) scale(var(--si-end)); }
+  0%   { opacity: 0; transform: translate3d(0, calc(-50% - 3vh), 0) scale(var(--si-start)); }
+  6%   { opacity: 1; }
+  82%  { opacity: 1; transform: translate3d(0, -50%, 0) scale(var(--si-mid)); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.45); }
+  100% { opacity: 1; transform: translate3d(0, calc(-50% + 5vh), 0) scale(var(--si-end)); }
 }
 
-/* weight: the body settles at the end of every step (same 0.68s beat as the steps) */
+.si-img { position: relative; aspect-ratio: 640 / 460; }
+
+/* weight: the whole body dips and recovers on each step */
 .si-weight {
-  transform-origin: 50% 85%;
-  will-change: transform;
-  animation: si-weight 0.68s ease-in-out 5;
+  transform-origin: 50% 90%;
+  animation: si-weight 0.55s ease-in-out infinite alternate;
 }
 @keyframes si-weight {
-  0%   { transform: translate3d(0, -0.5%, 0) scale(1, 1); }
-  70%  { transform: translate3d(0, 0.6%, 0) scale(1.004, 0.994); }
-  100% { transform: translate3d(0, 0.2%, 0) scale(1, 1); }
+  from { transform: translate3d(0, 0, 0) scale(1, 1); }
+  to   { transform: translate3d(0, 1%, 0) scale(1.004, 0.992); }
 }
 
-/* gentle rocking from side to side */
+/* gentle side-to-side rocking */
 .si-rock {
-  will-change: transform;
-  animation: si-rock 1.36s ease-in-out infinite alternate;
+  animation: si-rock 1.8s ease-in-out infinite alternate;
 }
 @keyframes si-rock {
-  from { transform: translate3d(-0.8%, 0, 0) rotate(-1.4deg); }
-  to   { transform: translate3d(0.8%, 0.4%, 0) rotate(1.4deg); }
+  from { transform: translate3d(-0.6%, 0, 0) rotate(-1.2deg); }
+  to   { transform: translate3d(0.6%, 0.3%, 0) rotate(1.2deg); }
 }
 
-/* subtle fur sway: a tiny skew in a different rhythm from the rock */
-.si-sway {
-  will-change: transform;
-  animation: si-sway 2.3s ease-in-out infinite alternate;
-}
-@keyframes si-sway {
-  from { transform: skewX(-0.7deg); }
-  to   { transform: skewX(0.7deg); }
-}
-
-.si-img { position: relative; }
-.si-img img {
+/* layers: stacked, same box */
+.si-layer {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
-  user-select: none;
-  -webkit-user-drag: none;
-  /* feather the photo's cropped edges so no hard cut lines show while the spider is still small */
-  -webkit-mask-image:
-    linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%),
-    linear-gradient(to bottom, transparent 0, #000 7%, #000 93%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%),
-    linear-gradient(to bottom, transparent 0, #000 7%, #000 93%, transparent 100%);
-  mask-composite: intersect;
+  height: 100%;
+  overflow: visible;
 }
-/* soft contact shadow so the dark spider separates from the dark wall */
-.si-img::before {
-  content: '';
-  position: absolute;
-  left: -8%;
-  right: -8%;
-  top: 10%;
-  bottom: -14%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), transparent 100%);
+/* static layers get their own compositing layer: the fuzz filter is rasterised once, not every frame */
+.si-fixed { will-change: transform; }
+
+/* subtle fur sway: a tiny skew of the static body layer */
+.si-body {
+  transform-origin: 50% 100%;
+  animation: si-sway 2.6s ease-in-out infinite alternate;
+}
+@keyframes si-sway {
+  from { transform: skewX(-0.6deg); }
+  to   { transform: skewX(0.6deg); }
 }
 
-/* soft orange glow over each eye. Opacity only; slow, about 0.5 Hz, no flashing. */
-.si-eye {
-  position: absolute;
-  width: 6.5%;
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  pointer-events: none;
-  background: radial-gradient(circle, rgba(255, 175, 50, 0.7) 0, rgba(255, 120, 0, 0.22) 26%, rgba(255, 100, 0, 0) 60%);
-  animation: si-pulse 1s ease-in-out infinite alternate;
+/* ---------- legs: each steps on its own turn (delay set per leg in the markup) ----------
+   Each leg is nested HTML boxes holding static SVG tiles, so these rotations run on the
+   compositor and never repaint. */
+.si-legs { position: absolute; inset: 0; }
+.si-still, .si-rear, .si-step, .si-knee { position: absolute; inset: 0; }
+.si-step, .si-knee, .si-rear { will-change: transform; }
+.si-tile { position: absolute; display: block; overflow: visible; }
+
+.si-step { animation: si-step 1.1s ease-in-out 2; }
+@keyframes si-step {
+  0%, 60%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(calc(var(--sgn) * 10deg)); }
+  40% { transform: rotate(calc(var(--sgn) * -3deg)); }
 }
-@keyframes si-pulse {
-  from { opacity: 0.35; }
-  to   { opacity: 0.85; }
+
+.si-knee { animation: si-knee 1.1s ease-in-out 2; }
+@keyframes si-knee {
+  0%, 60%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(calc(var(--sgn) * 26deg)); }
+  40% { transform: rotate(calc(var(--sgn) * -6deg)); }
+}
+
+/* the front legs rise when she stops and rears up */
+.si-rear { animation: si-rear 3.4s ease-in-out both; }
+@keyframes si-rear {
+  0%, 62% { transform: rotate(0deg); }
+  76%, 100% { transform: rotate(calc(var(--sgn) * var(--rear))); }
+}
+
+/* ---------- face ---------- */
+.si-palp {
+  transform-box: view-box;
+  animation: si-palp 0.8s ease-in-out infinite alternate;
+}
+@keyframes si-palp {
+  from { transform: rotate(-3deg); }
+  to   { transform: rotate(4deg); }
+}
+
+.si-chel {
+  transform-box: view-box;
+  animation: si-chel 3.4s ease-in-out both;
+}
+@keyframes si-chel {
+  0%, 62% { transform: rotate(0deg); }
+  76%, 100% { transform: rotate(14deg); }
+}
+
+/* eyes warm up as she approaches and brighten at the rear-up. A smooth ramp, never a flash. */
+.si-eyes { animation: si-eyes 3.4s ease-in-out both; }
+@keyframes si-eyes {
+  0%   { opacity: 0.5; }
+  62%  { opacity: 0.75; }
+  80%  { opacity: 1; }
+  100% { opacity: 1; }
 }
 
 /* ---------- reveal ---------- */
