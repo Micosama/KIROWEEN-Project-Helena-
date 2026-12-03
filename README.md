@@ -14,7 +14,7 @@ Upload or photograph a notice. Helena reads it in the browser (Tesseract.js) and
 Anything uncertain is marked `CHECK ORIGINAL`. The original image sits beside the page. Two made-up sample notices work with no network.
 
 ## Dictaphone (pages 200 to 202)
-- **200** a tape-deck page: record with the big button (MediaRecorder, kept in memory so you can play it back) and speech-to-text from the browser's own speech recognition. Typing is always available: the text box is the transcript, so it works in browsers with no speech recognition (Firefox) or no microphone.
+- **200** a tape-deck page with live dictation: tap the big button and your words stream into the text box as you speak (browser speech recognition, interim words shown live). Every stage has a clear on-screen message (Listening, Hearing you, Stopped, and a specific message for a blocked mic, no speech, no microphone, no network, or speech service turned off). Typing always works: the text box is the transcript, and in browsers with no speech recognition (Firefox) it gets focus with a calm note. "Turn into pages" always says why it is unavailable. Speech recognition can only hear the live mic, so recording is an opt-in extra ("Also keep a recording to play back") offered only on desktop browsers, because recording and dictating clash on phones.
 - **201** essentials from the transcript, found with simple rules: tasks, dates, times, key facts and contacts, all in your own words. Relative days like "Tuesday morning" are shown as spoken and marked `CHECK ORIGINAL`, never turned into a date. A masked summary can be copied.
 - **202** "Write it for me": fill-in letter templates (request, application, complaint, leave). Your words and any dates you said are slotted in, anything missing stays a visible `[GAP]`, and you edit the letter before using it. The template wording makes no legal, medical or financial claims (a test checks this).
 - A made-up sample voice note works with no microphone and no network.
@@ -41,8 +41,8 @@ Copy `.env.example` to `.env` if you ever need secrets. `.env` is gitignored. To
 ## Layout
 - `src/lib/extraction/` rule-based extractor behind the `Extractor` interface in `types.ts` (swap in an LLM later)
 - `src/lib/ocr.ts` OCR wrapper
-- `src/lib/essentials.ts`, `src/lib/letters.ts` voice-note extraction and letter templates (pure, unit-tested)
-- `src/lib/speech.ts`, `src/lib/recorder.ts` thin wrappers over the browser's speech recognition and MediaRecorder
+- `src/lib/essentials.ts`, `src/lib/letters.ts`, `src/lib/dictation.ts` voice-note extraction, letter templates, and the dictation messages and state machine (pure, unit-tested)
+- `src/lib/speech.ts`, `src/lib/recorder.ts` thin wrappers over the browser's speech recognition and MediaRecorder (the speech wrapper is tested with a fake engine)
 - `src/lib/ics.ts`, `src/lib/share.ts` calendar export and masked share text
 - `src/demo/` cached sample notices
 - `.kiro/` spec, steering and hooks (kept in the repo on purpose)

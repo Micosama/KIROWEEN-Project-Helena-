@@ -512,6 +512,17 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; background: v
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
 }
+.status {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  font-size: 0.95rem;
+  color: var(--text-strong);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+}
+.status-warn { background: rgba(255, 180, 168, 0.08); border-color: rgba(255, 180, 168, 0.35); }
+.status-error { background: rgba(255, 180, 168, 0.12); border-color: rgba(255, 180, 168, 0.55); }
 .playback { margin: var(--space-3) 0; }
 .playback audio { width: 100%; }
 .interim { min-height: 1.4em; margin: var(--space-1) 0 var(--space-3); font-size: 0.9rem; color: var(--text-muted); font-style: italic; }
