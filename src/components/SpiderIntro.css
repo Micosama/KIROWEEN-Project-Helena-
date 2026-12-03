@@ -43,12 +43,15 @@
 .si-y {
   will-change: transform;
 }
-.si-bob svg,
-.si-static svg {
+.si-layer {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
+  /* own compositing layer: the static, filtered body layer is rasterised once, not every frame */
+  will-change: transform;
 }
 
 /* horizontal travel: eases in from off-screen left, holds, eases out to off-screen right */
@@ -73,19 +76,19 @@
 /* body bob, in step with the legs */
 .si-bob {
   animation:
-    si-bob 0.32s ease-in-out 0s 5,
-    si-bob 0.32s ease-in-out 2.15s 4;
+    si-bob 0.4s ease-in-out 0s 4,
+    si-bob 0.4s ease-in-out 2.15s 3;
 }
 @keyframes si-bob {
   0%, 50%, 100% { transform: translate3d(0, 0, 0); }
-  25%, 75% { transform: translate3d(0, -3px, 0); }
+  25%, 75% { transform: translate3d(0, -2.5px, 0); }
 }
 
 /* silk thread trailing from the rear of the abdomen */
 .si-thread {
   position: absolute;
   top: 50%;
-  right: 78%;
+  right: 82%;
   width: 130vw;
   height: 2px;
   background: linear-gradient(to left, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0));
@@ -95,13 +98,18 @@
 .si-leg { transform-box: view-box; }
 .si-sw-p {
   animation:
-    si-swing-p 0.32s linear 0s 5,
-    si-swing-p 0.32s linear 2.15s 4;
+    si-swing-p 0.4s linear 0s 4,
+    si-swing-p 0.4s linear 2.15s 3;
 }
 .si-sw-n {
   animation:
-    si-swing-n 0.32s linear 0s 5,
-    si-swing-n 0.32s linear 2.15s 4;
+    si-swing-n 0.4s linear 0s 4,
+    si-swing-n 0.4s linear 2.15s 3;
+}
+/* faint trailing copy of each leg: a cheap motion-blur look */
+.si-ghost.si-sw-p,
+.si-ghost.si-sw-n {
+  animation-delay: 0.07s, 2.22s;
 }
 @keyframes si-swing-p {
   0%, 100% { transform: rotate(0deg); }
@@ -112,6 +120,16 @@
   0%, 100% { transform: rotate(0deg); }
   25% { transform: rotate(-8deg); }
   75% { transform: rotate(8deg); }
+}
+
+/* eyes warm up as she turns toward the viewer (opacity only, no flashing) */
+.si-eyes { animation: si-eyes 3.6s ease-in-out both; }
+@keyframes si-eyes {
+  0%   { opacity: 0.7; }
+  44%  { opacity: 0.8; }
+  54%  { opacity: 1; }
+  60%  { opacity: 1; }
+  100% { opacity: 0.8; }
 }
 
 /* ---------- overlay fade (UI fades in as she exits) ---------- */
@@ -135,6 +153,8 @@
   .si-walker { display: none; }
   .si-static { display: block; animation: si-fade-in 0.6s ease both; }
   .si-static .si-leg { animation: none; }
+  .si-static .si-ghost { display: none; }
+  .si-static .si-eyes { animation: none; opacity: 1; }
   .si-overlay { animation: si-overlay-out 0.5s ease 1s forwards; }
 }
 
