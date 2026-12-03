@@ -11,3 +11,4 @@ inclusion: always
 - No paid or remote AI API calls. Secrets only in env vars; `.env` stays gitignored and `.env.example` documents the names.
 - Book Room uses public-domain texts only.
 - Generated letters make no legal, medical or financial claims.
+- Speech-to-text uses the browser's own recognition. In Chrome and Edge it sends audio to the browser maker's service, so the UI must say so and always offer typing instead. Recordings stay in memory only and are never uploaded or saved by Helena.

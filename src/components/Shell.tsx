@@ -10,6 +10,9 @@ export const PAGE_INDEX: Array<{ num: number; label: string }> = [
   { num: 102, label: 'Checklist' },
   { num: 103, label: 'Contacts' },
   { num: 104, label: 'Share' },
+  { num: 200, label: 'Dictaphone' },
+  { num: 201, label: 'Essentials' },
+  { num: 202, label: 'Letter' },
   { num: 199, label: 'About' },
 ];
 

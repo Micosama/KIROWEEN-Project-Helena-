@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { DictaphonePage } from './components/DictaphonePage.tsx';
 import { HomePage } from './components/HomePage.tsx';
 import type { Status } from './components/HomePage.tsx';
 import { OriginalPanel, Page101, Page102, Page103, Page104 } from './components/NoticePages.tsx';
 import type { NoticeResult } from './components/NoticePages.tsx';
 import { EmptyState, Fastext, Footer, Header, PageFrame, StitchedStrip, PAGE_INDEX } from './components/Shell.tsx';
+import { EssentialsPage, LetterPage } from './components/VoicePages.tsx';
+import type { VoiceResult } from './components/VoicePages.tsx';
 import type { SampleNotice } from './demo/notices.ts';
+import { SAMPLE_VOICE_NOTE } from './demo/voice.ts';
+import { extractEssentials } from './lib/essentials.ts';
 import { extractNotice } from './lib/extraction/index.ts';
 import { friendlyStatus, prepareImage, readImage } from './lib/ocr.ts';
 
@@ -38,6 +43,7 @@ function About({ onGo }: { onGo: (n: number) => void }) {
         <li>No AI service is called. Reading is done by simple rules, so it can be wrong.</li>
         <li>Phone numbers and emails are masked in the shareable view (page 104).</li>
         <li>The OCR engine files come from a public CDN on first use. Your picture does not.</li>
+        <li>Speech-to-text is done by your browser. In Chrome and Edge the audio goes to the browser maker's speech service. Type instead for fully private use.</li>
       </ul>
       <h2 className="subhead">Page index</h2>
       <ul className="plain">
@@ -46,7 +52,6 @@ function About({ onGo }: { onGo: (n: number) => void }) {
             <button className="link" onClick={() => onGo(p.num)}>{p.num} {p.label}</button>
           </li>
         ))}
-        <li>200 Dictaphone (coming next)</li>
         <li>300 Book room (coming later)</li>
       </ul>
     </PageFrame>
@@ -57,6 +62,9 @@ export default function App() {
   const [page, go] = usePage();
   const [result, setResult] = useState<NoticeResult | null>(null);
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  // Voice note: what is in the text box on 200, and the pages built from it for 201 and 202.
+  const [voiceDraft, setVoiceDraft] = useState('');
+  const [voice, setVoice] = useState<VoiceResult | null>(null);
 
   // Free the previous picture from memory whenever it is replaced.
   useEffect(() => {
@@ -123,6 +131,14 @@ export default function App() {
 
   const home = useCallback(() => go(100), [go]);
 
+  const submitVoice = useCallback(
+    (text: string) => {
+      setVoice({ transcript: text, essentials: extractEssentials(text) });
+      go(201);
+    },
+    [go],
+  );
+
   let body: ReactNode;
   const noticePage = page >= 101 && page <= 104;
   if (page === 100) {
@@ -168,9 +184,26 @@ export default function App() {
     );
   } else if (page === 199) {
     body = <About onGo={go} />;
-  } else if (page === 200 || page === 300) {
+  } else if (page === 200) {
     body = (
-      <PageFrame num={page} title={page === 200 ? 'Dictaphone' : 'Book room'}>
+      <DictaphonePage
+        transcript={voiceDraft}
+        onChange={setVoiceDraft}
+        onAppend={(t) => setVoiceDraft((d) => (d.trim() ? `${d.trim()} ${t}` : t))}
+        onSubmit={() => submitVoice(voiceDraft)}
+        onSample={() => {
+          setVoiceDraft(SAMPLE_VOICE_NOTE.transcript);
+          submitVoice(SAMPLE_VOICE_NOTE.transcript);
+        }}
+      />
+    );
+  } else if (page === 201) {
+    body = <EssentialsPage voice={voice} onGo={go} />;
+  } else if (page === 202) {
+    body = <LetterPage voice={voice} onGo={go} />;
+  } else if (page === 300) {
+    body = (
+      <PageFrame num={page} title="Book room">
         <EmptyState
           message="Still being stitched together. The ghost is sewing as fast as it can."
           action={

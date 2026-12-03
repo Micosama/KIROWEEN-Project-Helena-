@@ -19,12 +19,12 @@ Finish each section before starting the next. Cut from the bottom if time runs s
 - [x] 1.8 Stretch: `.ics` download with user date confirmation.
 
 ## 2. Dictaphone (about 5h)
-- [ ] 2.1 Dictaphone UI: tape reels, big record button, reels animated while recording.
-- [ ] 2.2 MediaRecorder capture (kept in memory only), with a feature check for speech recognition and a type-it-instead fallback.
-- [ ] 2.3 Essentials extraction from transcript (tasks, dates, key facts), reusing the shared date logic from 1.3. Render the essentials page.
-- [ ] 2.4 "Write it for me": 4 neutral letter templates (request, application, complaint, leave). Slot in the user's words and details, show an editable preview, with copy and print.
-- [ ] 2.5 Tests that templates contain no legal, medical or financial claims, and that unfilled slots show as visible placeholders.
-- [ ] 2.6 Demo mode: 1 sample voice note (cached transcript and results).
+- [x] 2.1 Dictaphone UI: tape reels, big record button, reels animated while recording.
+- [x] 2.2 MediaRecorder capture (kept in memory only), with a feature check for speech recognition and a type-it-instead fallback.
+- [x] 2.3 Essentials extraction from transcript (tasks, dates, key facts), reusing the shared date logic from 1.3. Render the essentials page.
+- [x] 2.4 "Write it for me": 4 neutral letter templates (request, application, complaint, leave). Slot in the user's words and details, show an editable preview, with copy and download (.txt).
+- [x] 2.5 Tests that templates contain no legal, medical or financial claims, and that unfilled slots show as visible placeholders.
+- [x] 2.6 Demo mode: 1 sample voice note (cached transcript and results).
 
 ## 3. Book Room (about 3h, only after 1 and 2 work)
 - [ ] 3.1 Bundle a short Frankenstein excerpt (Project Gutenberg, with attribution), plus a paste box.

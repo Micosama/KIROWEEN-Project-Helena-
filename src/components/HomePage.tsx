@@ -87,11 +87,11 @@ export function HomePage({ status, hasResult, onFile, onSample, onGo, onDismissE
         engine files from a public CDN the first time, but never your picture. Samples work with no network.
       </p>
 
-      <h2 className="subhead">Coming next</h2>
+      <h2 className="subhead">Also</h2>
       <p>
-        <button className="link" onClick={() => onGo(200)}>200 Dictaphone</button>{' '}
-        <button className="link" onClick={() => onGo(300)}>300 Book room</button>
+        <button className="link" onClick={() => onGo(200)}>200 Dictaphone: a voice note to tasks and a letter</button>
       </p>
+      <p className="hint">300 Book room is coming later.</p>
     </PageFrame>
   );
 }
