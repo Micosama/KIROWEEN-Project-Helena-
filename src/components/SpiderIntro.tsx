@@ -1,6 +1,9 @@
 /**
- * Intro: a spider (public/spider_no_background.png, used as-is) crawls across a
- * black screen, then the page is revealed. Self-contained and easy to remove.
+ * Intro: a giant spider (public/spider_no_background.png) creeps toward the camera
+ * in short, heavy steps, in front of a dark corrugated-metal wall with a slow
+ * push-in, then the page is revealed. Self-contained and easy to remove.
+ * It is one still photo, so legs do not articulate: the sense of weight comes from
+ * stepped forward motion, body rock, sway and a settle at each step.
  *
  * To remove it:
  *  1. delete this file, SpiderIntro.css and public/spider_no_background.png
@@ -190,17 +193,24 @@ export default function SpiderIntro() {
         }
       }}
     >
-      <div className="si-x" aria-hidden="true">
-        <div className="si-center">
-          <div className="si-bob">
-            <div className="si-img">
-              <img src={IMAGE_URL} alt="" draggable={false} />
-              {EYES.map(([x, y], i) => (
-                <span key={i} className="si-eye" style={{ left: `${(x / IMG_W) * 100}%`, top: `${(y / IMG_H) * 100}%` }} />
-              ))}
+      <div className="si-scene" aria-hidden="true">
+        <div className="si-wall" />
+        <div className="si-light" />
+        <div className="si-approach">
+          <div className="si-weight">
+            <div className="si-rock">
+              <div className="si-sway">
+                <div className="si-img">
+                  <img src={IMAGE_URL} alt="" draggable={false} />
+                  {EYES.map(([x, y], i) => (
+                    <span key={i} className="si-eye" style={{ left: `${(x / IMG_W) * 100}%`, top: `${(y / IMG_H) * 100}%` }} />
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>
+        <div className="si-vignette" />
       </div>
       <button
         ref={skipButton}

@@ -2,14 +2,16 @@
    Spider intro. Self-contained: removing this file and SpiderIntro.tsx
    removes the feature. Only transform and opacity are animated.
 
-   Timeline (3.8s): crawl 0-3.4s with small stutters, then the black overlay
-   fades out 3.4-3.8s to reveal the page. The clock starts only once the
-   image is loaded (see .is-ready).
+   Scene: a dark corrugated-metal wall, dim light from above, a slow push-in,
+   and a giant spider creeping toward the camera in five short steps.
+   Timeline (3.8s): approach 0-3.4s, overlay fades out 3.4-3.8s to reveal the page.
+   The clock starts only once the image is loaded (see .is-ready).
    ========================================================================== */
 
 .si-overlay {
-  --si-w: 60vw; /* spider width: 60% of the viewport on desktop */
-  --si-d: calc(100vw + 2 * var(--si-w)); /* full travel distance, off-screen to off-screen */
+  --si-w: 60vw;      /* spider width at the start of the approach (before scaling) */
+  --si-start: 0.42;  /* scale at the start (far away) */
+  --si-end: 1.8;     /* scale at the end (close). 60vw x 1.8 = 108vw, so the photo's edges leave the screen */
   --si-accent: var(--accent, #b8f34a);
   position: fixed;
   inset: 0;
@@ -21,7 +23,7 @@
   animation: si-overlay-out 0.4s ease-in 3.4s forwards;
 }
 @media (max-width: 700px) {
-  .si-overlay { --si-w: 90vw; } /* 90% on mobile */
+  .si-overlay { --si-w: 90vw; --si-end: 1.25; } /* 90vw x 1.25 = 112vw */
 }
 .si-overlay.is-leaving {
   pointer-events: none;
@@ -34,74 +36,156 @@
   animation-play-state: paused;
 }
 
-/* ---------- the crawl ---------- */
+.si-scene { position: absolute; inset: 0; }
 
-/* horizontal travel: uneven, creeping pace with small stutters */
-.si-x {
+/* ---------- the wall: corrugated metal, static texture, slow push-in ---------- */
+.si-wall {
+  position: absolute;
+  inset: -8%;
+  background:
+    /* grime and rust stains */
+    radial-gradient(38% 30% at 18% 72%, rgba(90, 48, 24, 0.22), transparent 70%),
+    radial-gradient(30% 38% at 86% 28%, rgba(70, 58, 44, 0.18), transparent 70%),
+    radial-gradient(60% 24% at 50% 100%, rgba(0, 0, 0, 0.55), transparent 80%),
+    /* sheet seams */
+    linear-gradient(to bottom, transparent calc(34% - 1px), rgba(0, 0, 0, 0.7) 34%, rgba(255, 255, 255, 0.05) calc(34% + 2px), transparent calc(34% + 4px)),
+    linear-gradient(to bottom, transparent calc(71% - 1px), rgba(0, 0, 0, 0.7) 71%, rgba(255, 255, 255, 0.05) calc(71% + 2px), transparent calc(71% + 4px)),
+    /* corrugation: valley, rising slope, specular crest, falling slope, valley */
+    repeating-linear-gradient(90deg, #050607 0, #11151a 6px, #232a31 11px, #141a1f 16px, #050607 24px);
+  animation: si-push 3.8s ease-in-out both;
+  will-change: transform;
+}
+/* fine grain, rasterised once */
+.si-wall::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.14;
+  background-size: 220px 220px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+@keyframes si-push {
+  from { transform: scale(1); }
+  to   { transform: scale(1.12); }
+}
+
+/* dim, cold light from above */
+.si-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(70% 55% at 50% 22%, rgba(150, 168, 185, 0.2), transparent 72%);
+}
+
+/* dark edges, over everything */
+.si-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 85% 80% at 50% 46%, transparent 38%, rgba(0, 0, 0, 0.88) 100%);
+}
+
+/* ---------- the spider ---------- */
+
+/* five short steps toward the camera: surge forward, then hold while the body settles */
+.si-approach {
   position: absolute;
   left: 50%;
-  top: 44%; /* slightly above the middle */
+  top: 50%;
   width: var(--si-w);
   margin-left: calc(var(--si-w) / -2);
-  will-change: transform;
-  animation: si-x 3.4s ease-in-out both;
+  will-change: transform, opacity;
+  animation: si-approach 3.4s ease-out both;
 }
-@keyframes si-x {
-  0%   { transform: translate3d(calc(-50vw - var(--si-w)), 0, 0); }
-  22%  { transform: translate3d(calc(-50vw - var(--si-w) + var(--si-d) * 0.30), 0, 0); }
-  27%  { transform: translate3d(calc(-50vw - var(--si-w) + var(--si-d) * 0.315), 0, 0); }
-  50%  { transform: translate3d(calc(-50vw - var(--si-w) + var(--si-d) * 0.58), 0, 0); }
-  56%  { transform: translate3d(calc(-50vw - var(--si-w) + var(--si-d) * 0.595), 0, 0); }
-  80%  { transform: translate3d(calc(-50vw - var(--si-w) + var(--si-d) * 0.86), 0, 0); }
-  84%  { transform: translate3d(calc(-50vw - var(--si-w) + var(--si-d) * 0.875), 0, 0); }
-  100% { transform: translate3d(calc(-50vw - var(--si-w) + var(--si-d)), 0, 0); }
-}
-
-/* vertically centre the image on the line set by .si-x */
-.si-center { transform: translateY(-50%); }
-
-/* gentle vertical bob, like footsteps */
-.si-bob {
-  will-change: transform;
-  animation: si-bob 0.5s ease-in-out infinite alternate;
-}
-@keyframes si-bob {
-  from { transform: translate3d(0, calc(var(--si-w) * -0.012), 0); }
-  to   { transform: translate3d(0, calc(var(--si-w) * 0.012), 0); }
+@keyframes si-approach {
+  0%   { opacity: 0;  transform: translate3d(0, calc(-50% - 9vh), 0) scale(var(--si-start)); }
+  8%   { opacity: 1; }
+  14%  { transform: translate3d(0, calc(-50% - 6.6vh), 0) scale(calc(var(--si-start) + (var(--si-end) - var(--si-start)) * 0.2)); }
+  20%  { transform: translate3d(0, calc(-50% - 6.5vh), 0) scale(calc(var(--si-start) + (var(--si-end) - var(--si-start)) * 0.205)); }
+  34%  { transform: translate3d(0, calc(-50% - 4.2vh), 0) scale(calc(var(--si-start) + (var(--si-end) - var(--si-start)) * 0.4)); }
+  40%  { transform: translate3d(0, calc(-50% - 4.1vh), 0) scale(calc(var(--si-start) + (var(--si-end) - var(--si-start)) * 0.405)); }
+  54%  { transform: translate3d(0, calc(-50% - 1.8vh), 0) scale(calc(var(--si-start) + (var(--si-end) - var(--si-start)) * 0.6)); }
+  60%  { transform: translate3d(0, calc(-50% - 1.7vh), 0) scale(calc(var(--si-start) + (var(--si-end) - var(--si-start)) * 0.605)); }
+  74%  { transform: translate3d(0, calc(-50% + 0.6vh), 0) scale(calc(var(--si-start) + (var(--si-end) - var(--si-start)) * 0.8)); }
+  80%  { transform: translate3d(0, calc(-50% + 0.7vh), 0) scale(calc(var(--si-start) + (var(--si-end) - var(--si-start)) * 0.805)); }
+  94%  { transform: translate3d(0, calc(-50% + 3vh), 0) scale(var(--si-end)); }
+  100% { opacity: 1; transform: translate3d(0, calc(-50% + 3.1vh), 0) scale(var(--si-end)); }
 }
 
-/* slight rotation wobble, a different rhythm from the bob so it feels organic */
-.si-img {
-  position: relative;
+/* weight: the body settles at the end of every step (same 0.68s beat as the steps) */
+.si-weight {
+  transform-origin: 50% 85%;
   will-change: transform;
-  animation: si-wobble 0.8s ease-in-out infinite alternate;
+  animation: si-weight 0.68s ease-in-out 5;
 }
-@keyframes si-wobble {
-  from { transform: rotate(-3deg); }
-  to   { transform: rotate(3deg); }
+@keyframes si-weight {
+  0%   { transform: translate3d(0, -0.5%, 0) scale(1, 1); }
+  70%  { transform: translate3d(0, 0.6%, 0) scale(1.004, 0.994); }
+  100% { transform: translate3d(0, 0.2%, 0) scale(1, 1); }
 }
+
+/* gentle rocking from side to side */
+.si-rock {
+  will-change: transform;
+  animation: si-rock 1.36s ease-in-out infinite alternate;
+}
+@keyframes si-rock {
+  from { transform: translate3d(-0.8%, 0, 0) rotate(-1.4deg); }
+  to   { transform: translate3d(0.8%, 0.4%, 0) rotate(1.4deg); }
+}
+
+/* subtle fur sway: a tiny skew in a different rhythm from the rock */
+.si-sway {
+  will-change: transform;
+  animation: si-sway 2.3s ease-in-out infinite alternate;
+}
+@keyframes si-sway {
+  from { transform: skewX(-0.7deg); }
+  to   { transform: skewX(0.7deg); }
+}
+
+.si-img { position: relative; }
 .si-img img {
   display: block;
   width: 100%;
   height: auto;
   user-select: none;
   -webkit-user-drag: none;
+  /* feather the photo's cropped edges so no hard cut lines show while the spider is still small */
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%),
+    linear-gradient(to bottom, transparent 0, #000 7%, #000 93%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%),
+    linear-gradient(to bottom, transparent 0, #000 7%, #000 93%, transparent 100%);
+  mask-composite: intersect;
+}
+/* soft contact shadow so the dark spider separates from the dark wall */
+.si-img::before {
+  content: '';
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  top: 10%;
+  bottom: -14%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), transparent 100%);
 }
 
 /* soft orange glow over each eye. Opacity only; slow, about 0.5 Hz, no flashing. */
 .si-eye {
   position: absolute;
-  width: 11%;
+  width: 6.5%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   pointer-events: none;
-  background: radial-gradient(circle, rgba(255, 175, 50, 0.8) 0, rgba(255, 120, 0, 0.35) 30%, rgba(255, 100, 0, 0) 68%);
+  background: radial-gradient(circle, rgba(255, 175, 50, 0.7) 0, rgba(255, 120, 0, 0.22) 26%, rgba(255, 100, 0, 0) 60%);
   animation: si-pulse 1s ease-in-out infinite alternate;
 }
 @keyframes si-pulse {
-  from { opacity: 0.3; }
-  to   { opacity: 0.95; }
+  from { opacity: 0.35; }
+  to   { opacity: 0.85; }
 }
 
 /* ---------- reveal ---------- */
