@@ -1,0 +1,41 @@
+# Helena: Tasks
+
+Finish each section before starting the next. Cut from the bottom if time runs short.
+
+## 0. Foundation (about 1.5h)
+- [x] 0.1 Scaffold Vite + React + TS, ESLint and Vitest. Add MIT `LICENSE`, `.gitignore` (with `.env`, without `.kiro`) and `.env.example`.
+- [x] 0.2 Steering files in `.kiro/steering/`: `trust-and-privacy.md`, `teletext-style.md`, `never-invent.md`.
+- [x] 0.3 Hooks in `.kiro/hooks/`: lint and test on save, and a secret scan that blocks commits (pre-commit script).
+- [x] 0.4 Teletext shell: page component, colour bands, page-number input and router (101 to 103 and beyond), blinking cursor, "stitched from" strip, privacy and "Machine-read, check the original" footer, ghost empty state, friendly error component.
+
+## 1. Notices (about 5h, must-have)
+- [x] 1.1 Image upload and camera capture input, with the image shown beside the page.
+- [x] 1.2 Tesseract.js OCR wrapper with a progress indicator and a friendly error path.
+- [x] 1.3 `extraction` module with a documented `Extractor` interface. Rule-based: headline, dates and deadline, requirement and checklist lines, links, emails, phones. Each field carries a confidence value, and low or missing values map to "CHECK ORIGINAL".
+- [x] 1.4 Unit tests for extraction using sample text, including a "nothing found" case that must not invent anything.
+- [x] 1.5 Render pages 101, 102 and 103.
+- [x] 1.6 Masked shareable view (phones and emails).
+- [x] 1.7 Demo mode: 2 made-up sample notices (images and cached results).
+- [x] 1.8 Stretch: `.ics` download with user date confirmation.
+
+## 2. Dictaphone (about 5h)
+- [ ] 2.1 Dictaphone UI: tape reels, big record button, reels animated while recording.
+- [ ] 2.2 MediaRecorder capture (kept in memory only), with a feature check for speech recognition and a type-it-instead fallback.
+- [ ] 2.3 Essentials extraction from transcript (tasks, dates, key facts), reusing the shared date logic from 1.3. Render the essentials page.
+- [ ] 2.4 "Write it for me": 4 neutral letter templates (request, application, complaint, leave). Slot in the user's words and details, show an editable preview, with copy and print.
+- [ ] 2.5 Tests that templates contain no legal, medical or financial claims, and that unfilled slots show as visible placeholders.
+- [ ] 2.6 Demo mode: 1 sample voice note (cached transcript and results).
+
+## 3. Book Room (about 3h, only after 1 and 2 work)
+- [ ] 3.1 Bundle a short Frankenstein excerpt (Project Gutenberg, with attribution), plus a paste box.
+- [ ] 3.2 Tension scorer (intense words, exclamation marks, short sentences, dialogue density). Select the top passage, with tests.
+- [ ] 3.3 Teletext page for the passage.
+- [ ] 3.4 `VoiceEngine` interface and `SpeechSynthesisEngine` (best voice, slower rate, punctuation pauses). Document the swap-in path for kokoro-js.
+- [ ] 3.5 Flicker and slow-zoom animation during playback, with a `prefers-reduced-motion` fallback.
+- [ ] 3.6 Demo mode: 1 cached Frankenstein passage.
+
+## 4. Ship (about 2h)
+- [ ] 4.1 README: what it is, how it is stitched, setup, privacy rules, roadmap.
+- [ ] 4.2 Vercel deploy, then verify demo mode works offline.
+- [ ] 4.3 Demo script (3 min): photo to page in the first 15s, then voice note to letter, then Frankenstein, with the spec, steering and a hook visible on screen.
+- [ ] 4.4 Final check against the requirements above.

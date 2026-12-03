@@ -1,0 +1,124 @@
+:root {
+  --black: #000;
+  --red: #f33;
+  --green: #0f0;
+  --yellow: #ff0;
+  --blue: #22f;
+  --magenta: #f0f;
+  --cyan: #0ff;
+  --white: #fff;
+  --font: 'Courier New', Courier, ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; background: var(--black); color: var(--white); }
+
+body {
+  font-family: var(--font);
+  font-size: 18px;
+  line-height: 1.35;
+  -webkit-text-size-adjust: 100%;
+}
+
+.tt { max-width: 1100px; margin: 0 auto; padding: 8px; }
+
+/* colours */
+.fg-red { color: var(--red); } .fg-green { color: var(--green); } .fg-yellow { color: var(--yellow); }
+.fg-cyan { color: var(--cyan); } .fg-magenta { color: var(--magenta); } .fg-white { color: var(--white); }
+.bg-red { background: var(--red); color: #000; } .bg-green { background: var(--green); color: #000; }
+.bg-yellow { background: var(--yellow); color: #000; } .bg-blue { background: var(--blue); color: #fff; }
+.bg-magenta { background: var(--magenta); color: #000; } .bg-cyan { background: var(--cyan); color: #000; }
+.bg-white { background: var(--white); color: #000; }
+
+/* header */
+.tt-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; }
+.logo { font-size: 2rem; font-weight: bold; letter-spacing: 0.15em; }
+.page-input { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.page-input label { color: var(--yellow); font-weight: bold; }
+.page-input input {
+  width: 4.2ch; font: inherit; font-weight: bold; text-align: center; background: #000; color: var(--cyan);
+  border: 2px solid var(--cyan); padding: 6px 4px; min-height: 44px;
+}
+.page-input button, .btn, .link, .fastext button { font: inherit; cursor: pointer; }
+.page-input button { min-height: 44px; padding: 0 12px; background: var(--cyan); color: #000; border: 0; font-weight: bold; }
+.hint { color: var(--yellow); min-height: 1.35em; font-size: 0.9rem; }
+.cursor { animation: blink 1s steps(1) infinite; color: var(--green); }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* pages */
+.split { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 800px) { .split { grid-template-columns: 1.2fr 1fr; align-items: start; } }
+
+.page { border: 2px solid #333; }
+.band { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; font-weight: bold; text-transform: uppercase; }
+.page-body { padding: 10px; }
+.page-foot { background: #222; color: var(--yellow); padding: 4px 10px; font-size: 0.85rem; text-transform: uppercase; }
+
+.row { display: grid; grid-template-columns: 1fr; gap: 2px; margin-bottom: 12px; }
+@media (min-width: 560px) { .row { grid-template-columns: 11ch 1fr; gap: 10px; } }
+.label { color: var(--cyan); font-weight: bold; }
+.val { overflow-wrap: anywhere; }
+.val p { margin: 0 0 4px; }
+.check { background: var(--red); color: #000; font-weight: bold; font-size: 0.8em; padding: 0 5px; white-space: nowrap; display: inline-block; }
+ul.plain { margin: 0; padding-left: 1.2em; }
+.checklist { list-style: none; margin: 0; padding: 0; }
+.checklist li { display: flex; gap: 8px; margin-bottom: 8px; }
+.box { color: var(--green); }
+a { color: var(--yellow); }
+.warn { background: var(--yellow); color: #000; padding: 6px 8px; font-weight: bold; }
+.sample-banner { background: var(--magenta); color: #000; padding: 4px 8px; font-weight: bold; margin-top: 0; }
+
+/* buttons */
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 16px; background: var(--green); color: #000; border: 0; font-weight: bold; text-align: center; }
+.btn.big { background: var(--yellow); flex: 1 1 14ch; font-size: 1.1rem; min-height: 56px; }
+.btn:disabled { background: #444; color: #999; cursor: not-allowed; }
+.link { background: none; border: 0; color: var(--cyan); text-decoration: underline; padding: 8px 4px; min-height: 40px; }
+.btn:focus-visible, .link:focus-visible, input:focus-visible, button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+
+.subhead { font-size: 1rem; background: var(--blue); color: #fff; padding: 3px 8px; margin: 18px 0 8px; }
+.hero { display: flex; gap: 12px; align-items: center; }
+.hero p { margin: 0; }
+.privacy { color: #bbb; font-size: 0.9rem; }
+.working progress { width: 100%; height: 18px; accent-color: var(--green); }
+
+.calendar { margin: -4px 0 12px; padding: 8px; border: 2px dashed var(--green); }
+.calendar label { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.calendar input { width: 22px; height: 22px; }
+
+.original img { width: 100%; height: auto; display: block; background: #222; }
+.original details { padding: 8px; background: #111; }
+.original summary { cursor: pointer; color: var(--cyan); font-weight: bold; min-height: 32px; }
+.original pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 0; font-size: 0.85rem; color: #ccc; }
+
+.share { width: 100%; font: inherit; font-size: 0.9rem; background: #111; color: var(--white); border: 2px solid #444; padding: 8px; }
+
+/* ghost and empty states */
+.ghost { display: inline-block; animation: bob 3s ease-in-out infinite; }
+.ghost-big { font-size: 4rem; }
+.ghost-small { font-size: 1.6rem; }
+@keyframes bob { 50% { transform: translateY(-8px); } }
+.empty { text-align: center; padding: 20px 8px; }
+.error { border: 2px solid var(--red); margin: 10px 0; }
+.error p { padding: 0 10px; }
+.error .btn { margin: 0 10px 10px; }
+
+/* fastext, stitched strip, footer */
+.fastext { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 12px; }
+@media (min-width: 700px) { .fastext { grid-template-columns: repeat(6, 1fr); } }
+.fastext button { border: 0; min-height: 48px; font-size: 0.85rem; padding: 4px; }
+.fastext button.current { outline: 3px solid #fff; outline-offset: -3px; }
+
+.stitched { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; font-size: 0.75rem; font-weight: bold; }
+.stitched span { padding: 2px 6px; }
+.stitched-label { color: #aaa; padding-left: 0 !important; }
+.tt-footer { color: #aaa; font-size: 0.85rem; padding: 8px 0 24px; }
+.tt-footer p { margin: 0; }
+
+/* page titles are uppercase teletext style */
+.page .band span:last-child { text-align: right; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor, .ghost { animation: none; }
+}

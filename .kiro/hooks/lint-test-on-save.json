@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Lint and test on save",
+      "trigger": "PostFileSave",
+      "description": "Runs unit tests (Node test runner) on every TS save, plus ESLint and the type check when dependencies are installed.",
+      "matcher": ".*\\.(ts|tsx)$",
+      "action": {
+        "type": "command",
+        "command": "npm run test --silent && { [ -d node_modules ] && npm run lint --silent && npm run typecheck --silent || echo 'deps not installed: skipped lint and typecheck'; }",
+        "timeout": 120
+      }
+    }
+  ]
+}

@@ -1,0 +1,208 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { HomePage } from './components/HomePage.tsx';
+import type { Status } from './components/HomePage.tsx';
+import { OriginalPanel, Page101, Page102, Page103, Page104 } from './components/NoticePages.tsx';
+import type { NoticeResult } from './components/NoticePages.tsx';
+import { EmptyState, Fastext, Footer, Header, PageFrame, StitchedStrip, PAGE_INDEX } from './components/Shell.tsx';
+import type { SampleNotice } from './demo/notices.ts';
+import { extractNotice } from './lib/extraction/index.ts';
+import { friendlyStatus, prepareImage, readImage } from './lib/ocr.ts';
+
+function parsePage(hash: string): number | null {
+  const m = /^#?(\d{3})$/.exec(hash);
+  return m ? Number(m[1]) : null;
+}
+
+function usePage(): [number, (n: number) => void] {
+  const [page, setPage] = useState(() => parsePage(window.location.hash) ?? 100);
+  useEffect(() => {
+    const onHash = () => setPage(parsePage(window.location.hash) ?? 100);
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  const go = useCallback((n: number) => {
+    window.location.hash = String(n);
+  }, []);
+  return [page, go];
+}
+
+function About({ onGo }: { onGo: (n: number) => void }) {
+  return (
+    <PageFrame num={199} title="ABOUT AND PRIVACY" band="white">
+      <p>Helena pulls the essentials out of messy things and shows them as short numbered teletext pages.</p>
+      <h2 className="subhead">PRIVACY</h2>
+      <ul className="plain">
+        <li>Everything is processed in your browser.</li>
+        <li>Pictures, recordings and transcripts are not stored or uploaded. Close the tab and they are gone.</li>
+        <li>No AI service is called. Reading is done by simple rules, so it can be wrong.</li>
+        <li>Phone numbers and emails are masked in the shareable view (page 104).</li>
+        <li>The OCR engine files come from a public CDN on first use. Your picture does not.</li>
+      </ul>
+      <h2 className="subhead">PAGE INDEX</h2>
+      <ul className="plain">
+        {PAGE_INDEX.map((p) => (
+          <li key={p.num}>
+            <button className="link" onClick={() => onGo(p.num)}>{p.num} {p.label}</button>
+          </li>
+        ))}
+        <li>200 DICTAPHONE (coming next)</li>
+        <li>300 BOOK ROOM (coming later)</li>
+      </ul>
+    </PageFrame>
+  );
+}
+
+export default function App() {
+  const [page, go] = usePage();
+  const [result, setResult] = useState<NoticeResult | null>(null);
+  const [status, setStatus] = useState<Status>({ kind: 'idle' });
+
+  // Free the previous picture from memory whenever it is replaced.
+  useEffect(() => {
+    return () => {
+      if (result && !result.isSample) URL.revokeObjectURL(result.imageUrl);
+    };
+  }, [result]);
+
+  const handleFile = useCallback(
+    async (file: File) => {
+      setStatus({ kind: 'working', label: 'Looking at your picture', progress: 0 });
+      const imageUrl = URL.createObjectURL(file);
+      try {
+        const prepared = await prepareImage(file);
+        const ocr = await readImage(prepared, (p) =>
+          setStatus({ kind: 'working', label: friendlyStatus(p.status), progress: p.progress }),
+        );
+        if (ocr.text.replace(/\s/g, '').length < 12) {
+          URL.revokeObjectURL(imageUrl);
+          setStatus({
+            kind: 'error',
+            title: 'THE GHOST SQUINTED',
+            message:
+              'I could read almost nothing. Try better light, hold the phone steady, and fill the frame with the notice. Then try again.',
+          });
+          return;
+        }
+        setResult({
+          extraction: extractNotice(ocr.text, { ocrConfidence: ocr.confidence }),
+          imageUrl,
+          rawText: ocr.text,
+          ocrConfidence: ocr.confidence,
+          isSample: false,
+        });
+        setStatus({ kind: 'idle' });
+        go(101);
+      } catch {
+        URL.revokeObjectURL(imageUrl);
+        setStatus({
+          kind: 'error',
+          title: 'THE GHOST DROPPED ITS GLASSES',
+          message:
+            'The reader could not start. The first scan needs a network connection to fetch its engine files. Connect and try again, or try a sample notice, which works offline.',
+        });
+      }
+    },
+    [go],
+  );
+
+  const loadSample = useCallback(
+    (sample: SampleNotice) => {
+      setStatus({ kind: 'idle' });
+      setResult({
+        extraction: extractNotice(sample.text),
+        imageUrl: sample.imageUrl,
+        rawText: sample.text,
+        ocrConfidence: null,
+        isSample: true,
+      });
+      go(101);
+    },
+    [go],
+  );
+
+  const home = useCallback(() => go(100), [go]);
+
+  let body: ReactNode;
+  const noticePage = page >= 101 && page <= 104;
+  if (page === 100) {
+    body = (
+      <HomePage
+        status={status}
+        hasResult={result !== null}
+        onFile={handleFile}
+        onSample={loadSample}
+        onGo={go}
+        onDismissError={() => setStatus({ kind: 'idle' })}
+      />
+    );
+  } else if (noticePage && !result) {
+    body = (
+      <PageFrame num={page} title="NOTHING HERE YET" band="red">
+        <EmptyState
+          message="This page is empty. Give me a notice first and I will fill it in."
+          action={
+            <button className="btn" onClick={home}>
+              GO TO 100 AND ADD A NOTICE
+            </button>
+          }
+        />
+      </PageFrame>
+    );
+  } else if (noticePage && result) {
+    const pageBody =
+      page === 101 ? (
+        <Page101 result={result} />
+      ) : page === 102 ? (
+        <Page102 result={result} onHome={home} />
+      ) : page === 103 ? (
+        <Page103 result={result} />
+      ) : (
+        <Page104 result={result} />
+      );
+    body = (
+      <div className="split">
+        {pageBody}
+        <OriginalPanel result={result} />
+      </div>
+    );
+  } else if (page === 199) {
+    body = <About onGo={go} />;
+  } else if (page === 200 || page === 300) {
+    body = (
+      <PageFrame num={page} title={page === 200 ? 'DICTAPHONE' : 'BOOK ROOM'} band="yellow">
+        <EmptyState
+          message="Still being stitched together. The ghost is sewing as fast as it can."
+          action={
+            <button className="btn" onClick={home}>
+              BACK TO 100
+            </button>
+          }
+        />
+      </PageFrame>
+    );
+  } else {
+    body = (
+      <PageFrame num={page} title="PAGE NOT FOUND" band="red">
+        <EmptyState
+          message={`Page ${page} does not exist. The ghost hid it. Try 100 (home) or 199 (about).`}
+          action={
+            <button className="btn" onClick={home}>
+              GO TO 100
+            </button>
+          }
+        />
+      </PageFrame>
+    );
+  }
+
+  return (
+    <div className="tt">
+      <Header page={page} onGo={go} />
+      <main className="tt-main">{body}</main>
+      <Fastext page={page} onGo={go} />
+      <StitchedStrip />
+      <Footer />
+    </div>
+  );
+}

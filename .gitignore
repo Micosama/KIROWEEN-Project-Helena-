@@ -1,0 +1,11 @@
+node_modules
+dist
+.vercel
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+coverage
+# NOTE: .kiro/ is intentionally NOT ignored. It is part of the submission.
+.kiro/settings/
