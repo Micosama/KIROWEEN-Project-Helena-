@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import type { Found } from '../lib/extraction/index.ts';
 import { IconArrow, IconGhost } from './Icons.tsx';
+import { SpiderReplayButton } from './SpiderIntro.tsx';
 
 export const PAGE_INDEX: Array<{ num: number; label: string }> = [
   { num: 100, label: 'Home' },
@@ -96,6 +97,7 @@ export function Footer() {
   return (
     <footer className="tt-footer">
       <p>Processed in your browser. Nothing is stored or uploaded.</p>
+      <SpiderReplayButton />
     </footer>
   );
 }

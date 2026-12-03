@@ -16,6 +16,9 @@ Anything uncertain is marked `CHECK ORIGINAL`. The original image sits beside th
 ## Look
 Dark glass UI: frosted translucent panels, pill controls and a single lime accent, with teletext nods (numbered pages, a page-number jump input, a monospace "stitched from" strip). All colours, blur, radius, spacing and fonts are tokens at the top of `src/styles.css`.
 
+## Spider intro
+First visit only, a big spider walks across the screen (about 3.6s) and the app fades in. Skip with the pill, a tap, or Escape. Replay it with `?spider=1` in the URL or the small spider button in the footer. It respects reduced-motion (a short fade with a still spider) and plays no sound. The flag is a single `localStorage` key (`helena:intro-seen`), which holds no user content. To remove the feature, see the header comment in `src/components/SpiderIntro.tsx`.
+
 ## Privacy
 Everything runs in your browser. Nothing is stored or uploaded, and no AI API is called. Tesseract.js fetches its engine and English language files from a public CDN on first use (your image is not sent). Self-hosting those files is on the roadmap.
 

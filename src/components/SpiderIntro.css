@@ -1,0 +1,171 @@
+/* ==========================================================================
+   Spider intro. Self-contained: removing this file and SpiderIntro.tsx
+   removes the feature. Only transforms and opacity are animated.
+   Uses the app's tokens when present, with fallbacks.
+   Timeline (3.6s): walk in 0-1.6s, pause + turn toward viewer 1.6-2.15s,
+   walk out 2.15-3.6s, overlay fades out 3.0-3.6s (UI fades in).
+   ========================================================================== */
+
+.si-overlay {
+  --si-size: min(135vw, 640px);
+  --si-accent: var(--accent, #b8f34a);
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: none;
+  background: rgba(6, 6, 7, 0.82);
+  animation: si-overlay-out 0.6s ease-in 3s forwards;
+}
+.si-overlay.is-leaving {
+  pointer-events: none;
+  animation: si-quit 0.25s ease forwards;
+}
+
+/* ---------- walker ---------- */
+.si-walker {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--si-size);
+  aspect-ratio: 460 / 320;
+  margin-left: calc(var(--si-size) / -2);
+  margin-top: calc(var(--si-size) * -0.348);
+}
+.si-x,
+.si-y,
+.si-bob {
+  position: absolute;
+  inset: 0;
+}
+.si-x,
+.si-y {
+  will-change: transform;
+}
+.si-bob svg,
+.si-static svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* horizontal travel: eases in from off-screen left, holds, eases out to off-screen right */
+.si-x { animation: si-x 3.6s linear both; }
+@keyframes si-x {
+  0%   { transform: translate3d(calc(-50vw - var(--si-size)), 0, 0); animation-timing-function: cubic-bezier(0.25, 0.6, 0.35, 1); }
+  44%  { transform: translate3d(0, 0, 0); animation-timing-function: linear; }
+  60%  { transform: translate3d(0, 0, 0); animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.4); }
+  100% { transform: translate3d(calc(50vw + var(--si-size)), 0, 0); }
+}
+
+/* vertical arc, lean, and the scale-up toward the viewer */
+.si-y { animation: si-y 3.6s ease-in-out both; }
+@keyframes si-y {
+  0%   { transform: translate3d(0, 14vh, 0) rotate(-12deg) scale(0.88); }
+  44%  { transform: translate3d(0, 0, 0) rotate(0deg) scale(0.9); }
+  52%  { transform: translate3d(0, 0, 0) rotate(-5deg) scale(1.3); }
+  60%  { transform: translate3d(0, 0, 0) rotate(0deg) scale(1.3); }
+  100% { transform: translate3d(0, -12vh, 0) rotate(10deg) scale(0.88); }
+}
+
+/* body bob, in step with the legs */
+.si-bob {
+  animation:
+    si-bob 0.32s ease-in-out 0s 5,
+    si-bob 0.32s ease-in-out 2.15s 4;
+}
+@keyframes si-bob {
+  0%, 50%, 100% { transform: translate3d(0, 0, 0); }
+  25%, 75% { transform: translate3d(0, -3px, 0); }
+}
+
+/* silk thread trailing from the rear of the abdomen */
+.si-thread {
+  position: absolute;
+  top: 50%;
+  right: 78%;
+  width: 130vw;
+  height: 2px;
+  background: linear-gradient(to left, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0));
+}
+
+/* ---------- legs: two groups moving out of phase ---------- */
+.si-leg { transform-box: view-box; }
+.si-sw-p {
+  animation:
+    si-swing-p 0.32s linear 0s 5,
+    si-swing-p 0.32s linear 2.15s 4;
+}
+.si-sw-n {
+  animation:
+    si-swing-n 0.32s linear 0s 5,
+    si-swing-n 0.32s linear 2.15s 4;
+}
+@keyframes si-swing-p {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(8deg); }
+  75% { transform: rotate(-8deg); }
+}
+@keyframes si-swing-n {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-8deg); }
+  75% { transform: rotate(8deg); }
+}
+
+/* ---------- overlay fade (UI fades in as she exits) ---------- */
+@keyframes si-overlay-out { to { opacity: 0; } }
+@keyframes si-quit { to { opacity: 0; } }
+
+/* ---------- reduced motion: short calm fade with a small static spider ---------- */
+.si-static {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 120px;
+  aspect-ratio: 460 / 320;
+  margin-left: -60px;
+  margin-top: -42px;
+}
+@keyframes si-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .si-walker { display: none; }
+  .si-static { display: block; animation: si-fade-in 0.6s ease both; }
+  .si-static .si-leg { animation: none; }
+  .si-overlay { animation: si-overlay-out 0.5s ease 1s forwards; }
+}
+
+/* ---------- skip pill and footer replay button ---------- */
+.si-skip {
+  position: absolute;
+  left: 50%;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  min-height: 44px;
+  padding: 0 24px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text-strong, rgba(255, 255, 255, 0.92));
+  background: var(--glass-bg-strong, rgba(255, 255, 255, 0.12));
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.17));
+  border-radius: 999px;
+  cursor: pointer;
+}
+.si-skip:focus-visible { outline: 2px solid var(--si-accent); outline-offset: 2px; }
+
+.si-replay {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--text-muted, rgba(255, 255, 255, 0.66));
+  background: var(--glass-bg, rgba(255, 255, 255, 0.07));
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.17));
+  border-radius: 50%;
+  cursor: pointer;
+}
+.si-replay:hover { color: var(--accent, #b8f34a); }
