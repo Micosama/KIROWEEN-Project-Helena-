@@ -1,13 +1,15 @@
 /* ==========================================================================
    Spider intro. Self-contained: removing this file and SpiderIntro.tsx
-   removes the feature. Only transforms and opacity are animated.
-   Uses the app's tokens when present, with fallbacks.
-   Timeline (3.6s): walk in 0-1.6s, pause + turn toward viewer 1.6-2.15s,
-   walk out 2.15-3.6s, overlay fades out 3.0-3.6s (UI fades in).
+   removes the feature. Only transform and opacity are animated.
+
+   Timeline (3.8s): crawl 0-3.4s with small stutters, then the black overlay
+   fades out 3.4-3.8s to reveal the page. The clock starts only once the
+   image is loaded (see .is-ready).
    ========================================================================== */
 
 .si-overlay {
-  --si-size: min(135vw, 640px);
+  --si-w: 60vw; /* spider width: 60% of the viewport on desktop */
+  --si-d: calc(100vw + 2 * var(--si-w)); /* full travel distance, off-screen to off-screen */
   --si-accent: var(--accent, #b8f34a);
   position: fixed;
   inset: 0;
@@ -15,147 +17,100 @@
   overflow: hidden;
   cursor: pointer;
   touch-action: none;
-  background: rgba(6, 6, 7, 0.82);
-  animation: si-overlay-out 0.6s ease-in 3s forwards;
+  background: #000;
+  animation: si-overlay-out 0.4s ease-in 3.4s forwards;
+}
+@media (max-width: 700px) {
+  .si-overlay { --si-w: 90vw; } /* 90% on mobile */
 }
 .si-overlay.is-leaving {
   pointer-events: none;
   animation: si-quit 0.25s ease forwards;
 }
 
-/* ---------- walker ---------- */
-.si-walker {
+/* hold everything still until the image is ready, so load time does not eat the animation */
+.si-overlay:not(.is-ready),
+.si-overlay:not(.is-ready) * {
+  animation-play-state: paused;
+}
+
+/* ---------- the crawl ---------- */
+
+/* horizontal travel: uneven, creeping pace with small stutters */
+.si-x {
   position: absolute;
   left: 50%;
-  top: 50%;
-  width: var(--si-size);
-  aspect-ratio: 460 / 320;
-  margin-left: calc(var(--si-size) / -2);
-  margin-top: calc(var(--si-size) * -0.348);
-}
-.si-x,
-.si-y,
-.si-bob {
-  position: absolute;
-  inset: 0;
-}
-.si-x,
-.si-y {
+  top: 44%; /* slightly above the middle */
+  width: var(--si-w);
+  margin-left: calc(var(--si-w) / -2);
   will-change: transform;
+  animation: si-x 3.4s ease-in-out both;
 }
-.si-layer {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  /* own compositing layer: the static, filtered body layer is rasterised once, not every frame */
-  will-change: transform;
-}
-
-/* horizontal travel: eases in from off-screen left, holds, eases out to off-screen right */
-.si-x { animation: si-x 3.6s linear both; }
 @keyframes si-x {
-  0%   { transform: translate3d(calc(-50vw - var(--si-size)), 0, 0); animation-timing-function: cubic-bezier(0.25, 0.6, 0.35, 1); }
-  44%  { transform: translate3d(0, 0, 0); animation-timing-function: linear; }
-  60%  { transform: translate3d(0, 0, 0); animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.4); }
-  100% { transform: translate3d(calc(50vw + var(--si-size)), 0, 0); }
+  0%   { transform: translate3d(calc(-50vw - var(--si-w)), 0, 0); }
+  22%  { transform: translate3d(calc(-50vw - var(--si-w) + var(--si-d) * 0.30), 0, 0); }
+  27%  { transform: translate3d(calc(-50vw - var(--si-w) + var(--si-d) * 0.315), 0, 0); }
+  50%  { transform: translate3d(calc(-50vw - var(--si-w) + var(--si-d) * 0.58), 0, 0); }
+  56%  { transform: translate3d(calc(-50vw - var(--si-w) + var(--si-d) * 0.595), 0, 0); }
+  80%  { transform: translate3d(calc(-50vw - var(--si-w) + var(--si-d) * 0.86), 0, 0); }
+  84%  { transform: translate3d(calc(-50vw - var(--si-w) + var(--si-d) * 0.875), 0, 0); }
+  100% { transform: translate3d(calc(-50vw - var(--si-w) + var(--si-d)), 0, 0); }
 }
 
-/* vertical arc, lean, and the scale-up toward the viewer */
-.si-y { animation: si-y 3.6s ease-in-out both; }
-@keyframes si-y {
-  0%   { transform: translate3d(0, 14vh, 0) rotate(-12deg) scale(0.88); }
-  44%  { transform: translate3d(0, 0, 0) rotate(0deg) scale(0.9); }
-  52%  { transform: translate3d(0, 0, 0) rotate(-5deg) scale(1.3); }
-  60%  { transform: translate3d(0, 0, 0) rotate(0deg) scale(1.3); }
-  100% { transform: translate3d(0, -12vh, 0) rotate(10deg) scale(0.88); }
-}
+/* vertically centre the image on the line set by .si-x */
+.si-center { transform: translateY(-50%); }
 
-/* body bob, in step with the legs */
+/* gentle vertical bob, like footsteps */
 .si-bob {
-  animation:
-    si-bob 0.4s ease-in-out 0s 4,
-    si-bob 0.4s ease-in-out 2.15s 3;
+  will-change: transform;
+  animation: si-bob 0.5s ease-in-out infinite alternate;
 }
 @keyframes si-bob {
-  0%, 50%, 100% { transform: translate3d(0, 0, 0); }
-  25%, 75% { transform: translate3d(0, -2.5px, 0); }
+  from { transform: translate3d(0, calc(var(--si-w) * -0.012), 0); }
+  to   { transform: translate3d(0, calc(var(--si-w) * 0.012), 0); }
 }
 
-/* silk thread trailing from the rear of the abdomen */
-.si-thread {
+/* slight rotation wobble, a different rhythm from the bob so it feels organic */
+.si-img {
+  position: relative;
+  will-change: transform;
+  animation: si-wobble 0.8s ease-in-out infinite alternate;
+}
+@keyframes si-wobble {
+  from { transform: rotate(-3deg); }
+  to   { transform: rotate(3deg); }
+}
+.si-img img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* soft orange glow over each eye. Opacity only; slow, about 0.5 Hz, no flashing. */
+.si-eye {
   position: absolute;
-  top: 50%;
-  right: 82%;
-  width: 130vw;
-  height: 2px;
-  background: linear-gradient(to left, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0));
+  width: 11%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 175, 50, 0.8) 0, rgba(255, 120, 0, 0.35) 30%, rgba(255, 100, 0, 0) 68%);
+  animation: si-pulse 1s ease-in-out infinite alternate;
+}
+@keyframes si-pulse {
+  from { opacity: 0.3; }
+  to   { opacity: 0.95; }
 }
 
-/* ---------- legs: two groups moving out of phase ---------- */
-.si-leg { transform-box: view-box; }
-.si-sw-p {
-  animation:
-    si-swing-p 0.4s linear 0s 4,
-    si-swing-p 0.4s linear 2.15s 3;
-}
-.si-sw-n {
-  animation:
-    si-swing-n 0.4s linear 0s 4,
-    si-swing-n 0.4s linear 2.15s 3;
-}
-/* faint trailing copy of each leg: a cheap motion-blur look */
-.si-ghost.si-sw-p,
-.si-ghost.si-sw-n {
-  animation-delay: 0.07s, 2.22s;
-}
-@keyframes si-swing-p {
-  0%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(8deg); }
-  75% { transform: rotate(-8deg); }
-}
-@keyframes si-swing-n {
-  0%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(-8deg); }
-  75% { transform: rotate(8deg); }
-}
-
-/* eyes warm up as she turns toward the viewer (opacity only, no flashing) */
-.si-eyes { animation: si-eyes 3.6s ease-in-out both; }
-@keyframes si-eyes {
-  0%   { opacity: 0.7; }
-  44%  { opacity: 0.8; }
-  54%  { opacity: 1; }
-  60%  { opacity: 1; }
-  100% { opacity: 0.8; }
-}
-
-/* ---------- overlay fade (UI fades in as she exits) ---------- */
+/* ---------- reveal ---------- */
 @keyframes si-overlay-out { to { opacity: 0; } }
 @keyframes si-quit { to { opacity: 0; } }
 
-/* ---------- reduced motion: short calm fade with a small static spider ---------- */
-.si-static {
-  display: none;
-  position: absolute;
-  left: 50%;
-  top: 46%;
-  width: 120px;
-  aspect-ratio: 460 / 320;
-  margin-left: -60px;
-  margin-top: -42px;
-}
-@keyframes si-fade-in { from { opacity: 0; } to { opacity: 1; } }
-
+/* The component already skips the intro for reduced motion; this is a safety net. */
 @media (prefers-reduced-motion: reduce) {
-  .si-walker { display: none; }
-  .si-static { display: block; animation: si-fade-in 0.6s ease both; }
-  .si-static .si-leg { animation: none; }
-  .si-static .si-ghost { display: none; }
-  .si-static .si-eyes { animation: none; opacity: 1; }
-  .si-overlay { animation: si-overlay-out 0.5s ease 1s forwards; }
+  .si-overlay { display: none; }
 }
 
 /* ---------- skip pill and footer replay button ---------- */
