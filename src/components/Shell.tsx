@@ -1,26 +1,21 @@
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import type { Found } from '../lib/extraction/index.ts';
-
-const LETTER_COLOURS = ['red', 'green', 'yellow', 'cyan', 'magenta', 'white'];
+import { IconArrow, IconGhost } from './Icons.tsx';
 
 export const PAGE_INDEX: Array<{ num: number; label: string }> = [
-  { num: 100, label: 'HOME' },
-  { num: 101, label: 'SUMMARY' },
-  { num: 102, label: 'CHECKLIST' },
-  { num: 103, label: 'CONTACTS' },
-  { num: 104, label: 'SHARE' },
-  { num: 199, label: 'ABOUT' },
+  { num: 100, label: 'Home' },
+  { num: 101, label: 'Summary' },
+  { num: 102, label: 'Checklist' },
+  { num: 103, label: 'Contacts' },
+  { num: 104, label: 'Share' },
+  { num: 199, label: 'About' },
 ];
 
 export function Logo() {
   return (
-    <span className="logo" aria-label="HELENA">
-      {'HELENA'.split('').map((ch, i) => (
-        <span key={i} className={`fg-${LETTER_COLOURS[i % LETTER_COLOURS.length]}`} aria-hidden="true">
-          {ch}
-        </span>
-      ))}
+    <span className="logo" aria-label="Helena">
+      Helena<span className="logo-dot" aria-hidden="true" />
     </span>
   );
 }
@@ -50,7 +45,7 @@ function PageInput({ page, onGo }: { page: number; onGo: (n: number) => void }) 
 
   return (
     <form className="page-input" onSubmit={submit}>
-      <label htmlFor="page-number">PAGE</label>
+      <label htmlFor="page-number">Page</label>
       <input
         id="page-number"
         value={draft}
@@ -60,24 +55,25 @@ function PageInput({ page, onGo }: { page: number; onGo: (n: number) => void }) 
         maxLength={3}
         aria-describedby="page-hint"
       />
-      <span className="cursor" aria-hidden="true">█</span>
-      <button type="submit">GO</button>
+      <button type="submit" className="icon-btn" aria-label="Go to page">
+        <IconArrow size={18} />
+      </button>
       <span id="page-hint" className="hint" role="status">{hint}</span>
     </form>
   );
 }
 
 export function Fastext({ page, onGo }: { page: number; onGo: (n: number) => void }) {
-  const colours = ['red', 'green', 'yellow', 'cyan', 'magenta', 'white'];
   return (
     <nav className="fastext" aria-label="Page shortcuts">
-      {PAGE_INDEX.map((p, i) => (
+      {PAGE_INDEX.map((p) => (
         <button
           key={p.num}
-          className={`bg-${colours[i]}${p.num === page ? ' current' : ''}`}
+          className={`chip${p.num === page ? ' is-current' : ''}`}
+          aria-current={p.num === page ? 'page' : undefined}
           onClick={() => onGo(p.num)}
         >
-          <b>{p.num}</b> {p.label}
+          <b className="mono">{p.num}</b> {p.label}
         </button>
       ))}
     </nav>
@@ -89,8 +85,8 @@ export function StitchedStrip() {
   return (
     <div className="stitched" aria-label="Stitched from">
       <span className="stitched-label">STITCHED FROM</span>
-      {parts.map((p, i) => (
-        <span key={p} className={`bg-${LETTER_COLOURS[i]}`}>{p}</span>
+      {parts.map((p) => (
+        <span key={p} className="stitched-chip">{p}</span>
       ))}
     </div>
   );
@@ -104,12 +100,12 @@ export function Footer() {
   );
 }
 
-export function PageFrame(props: { num: number; title: string; band: string; children: ReactNode }) {
+export function PageFrame(props: { num: number; title: string; children: ReactNode }) {
   return (
-    <section className="page" aria-label={`Page ${props.num}, ${props.title}`}>
-      <div className={`band bg-${props.band}`}>
-        <span>P{props.num}</span>
-        <span>{props.title}</span>
+    <section className="page glass" aria-label={`Page ${props.num}, ${props.title}`}>
+      <div className="page-head">
+        <span className="page-num mono">{props.num}</span>
+        <h1 className="page-title">{props.title}</h1>
       </div>
       <div className="page-body">{props.children}</div>
       <div className="page-foot">Machine-read, check the original</div>
@@ -120,7 +116,7 @@ export function PageFrame(props: { num: number; title: string; band: string; chi
 export function Ghost({ size = 'big' }: { size?: 'big' | 'small' }) {
   return (
     <span className={`ghost ghost-${size}`} role="img" aria-label="A friendly ghost">
-      👻
+      <IconGhost size={size === 'big' ? 64 : 28} />
     </span>
   );
 }
@@ -138,7 +134,7 @@ export function EmptyState(props: { message: string; action?: ReactNode }) {
 export function ErrorBox(props: { title: string; message: string; action?: ReactNode }) {
   return (
     <div className="error" role="alert">
-      <div className="band bg-red">{props.title}</div>
+      <h2 className="error-title">{props.title}</h2>
       <p>{props.message}</p>
       {props.action}
     </div>

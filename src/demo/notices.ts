@@ -72,6 +72,6 @@ function noticeImage(text: string): string {
 }
 
 export const SAMPLE_NOTICES: SampleNotice[] = [
-  { id: 'garden', label: 'A: GARDEN NOTICE', text: NOTICE_A, imageUrl: noticeImage(NOTICE_A) },
-  { id: 'library', label: 'B: LIBRARY NOTICE', text: NOTICE_B, imageUrl: noticeImage(NOTICE_B) },
+  { id: 'garden', label: 'Sample A: Garden notice', text: NOTICE_A, imageUrl: noticeImage(NOTICE_A) },
+  { id: 'library', label: 'Sample B: Library notice', text: NOTICE_B, imageUrl: noticeImage(NOTICE_B) },
 ];

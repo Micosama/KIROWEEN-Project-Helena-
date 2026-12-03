@@ -29,9 +29,9 @@ function usePage(): [number, (n: number) => void] {
 
 function About({ onGo }: { onGo: (n: number) => void }) {
   return (
-    <PageFrame num={199} title="ABOUT AND PRIVACY" band="white">
+    <PageFrame num={199} title="About and privacy">
       <p>Helena pulls the essentials out of messy things and shows them as short numbered teletext pages.</p>
-      <h2 className="subhead">PRIVACY</h2>
+      <h2 className="subhead">Privacy</h2>
       <ul className="plain">
         <li>Everything is processed in your browser.</li>
         <li>Pictures, recordings and transcripts are not stored or uploaded. Close the tab and they are gone.</li>
@@ -39,15 +39,15 @@ function About({ onGo }: { onGo: (n: number) => void }) {
         <li>Phone numbers and emails are masked in the shareable view (page 104).</li>
         <li>The OCR engine files come from a public CDN on first use. Your picture does not.</li>
       </ul>
-      <h2 className="subhead">PAGE INDEX</h2>
+      <h2 className="subhead">Page index</h2>
       <ul className="plain">
         {PAGE_INDEX.map((p) => (
           <li key={p.num}>
             <button className="link" onClick={() => onGo(p.num)}>{p.num} {p.label}</button>
           </li>
         ))}
-        <li>200 DICTAPHONE (coming next)</li>
-        <li>300 BOOK ROOM (coming later)</li>
+        <li>200 Dictaphone (coming next)</li>
+        <li>300 Book room (coming later)</li>
       </ul>
     </PageFrame>
   );
@@ -78,7 +78,7 @@ export default function App() {
           URL.revokeObjectURL(imageUrl);
           setStatus({
             kind: 'error',
-            title: 'THE GHOST SQUINTED',
+            title: 'The ghost squinted',
             message:
               'I could read almost nothing. Try better light, hold the phone steady, and fill the frame with the notice. Then try again.',
           });
@@ -97,7 +97,7 @@ export default function App() {
         URL.revokeObjectURL(imageUrl);
         setStatus({
           kind: 'error',
-          title: 'THE GHOST DROPPED ITS GLASSES',
+          title: 'The ghost dropped its glasses',
           message:
             'The reader could not start. The first scan needs a network connection to fetch its engine files. Connect and try again, or try a sample notice, which works offline.',
         });
@@ -138,12 +138,12 @@ export default function App() {
     );
   } else if (noticePage && !result) {
     body = (
-      <PageFrame num={page} title="NOTHING HERE YET" band="red">
+      <PageFrame num={page} title="Nothing here yet">
         <EmptyState
           message="This page is empty. Give me a notice first and I will fill it in."
           action={
-            <button className="btn" onClick={home}>
-              GO TO 100 AND ADD A NOTICE
+            <button className="btn btn-primary" onClick={home}>
+              Go to 100 and add a notice
             </button>
           }
         />
@@ -170,12 +170,12 @@ export default function App() {
     body = <About onGo={go} />;
   } else if (page === 200 || page === 300) {
     body = (
-      <PageFrame num={page} title={page === 200 ? 'DICTAPHONE' : 'BOOK ROOM'} band="yellow">
+      <PageFrame num={page} title={page === 200 ? 'Dictaphone' : 'Book room'}>
         <EmptyState
           message="Still being stitched together. The ghost is sewing as fast as it can."
           action={
-            <button className="btn" onClick={home}>
-              BACK TO 100
+            <button className="btn btn-primary" onClick={home}>
+              Back to 100
             </button>
           }
         />
@@ -183,12 +183,12 @@ export default function App() {
     );
   } else {
     body = (
-      <PageFrame num={page} title="PAGE NOT FOUND" band="red">
+      <PageFrame num={page} title="Page not found">
         <EmptyState
           message={`Page ${page} does not exist. The ghost hid it. Try 100 (home) or 199 (about).`}
           action={
-            <button className="btn" onClick={home}>
-              GO TO 100
+            <button className="btn btn-primary" onClick={home}>
+              Go to 100
             </button>
           }
         />

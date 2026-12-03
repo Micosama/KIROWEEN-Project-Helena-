@@ -1,6 +1,7 @@
 import type { ChangeEvent } from 'react';
 import { SAMPLE_NOTICES } from '../demo/notices.ts';
 import type { SampleNotice } from '../demo/notices.ts';
+import { IconCamera, IconUpload } from './Icons.tsx';
 import { ErrorBox, Ghost, PageFrame } from './Shell.tsx';
 
 export type Status =
@@ -27,7 +28,7 @@ export function HomePage({ status, hasResult, onFile, onSample, onGo, onDismissE
   const busy = status.kind === 'working';
 
   return (
-    <PageFrame num={100} title="HELENA: NOTICES" band="red">
+    <PageFrame num={100} title="Notices">
       <div className="hero">
         <Ghost />
         <p>
@@ -41,8 +42,8 @@ export function HomePage({ status, hasResult, onFile, onSample, onGo, onDismissE
           title={status.title}
           message={status.message}
           action={
-            <button className="btn" onClick={onDismissError}>
-              OK, TRY AGAIN
+            <button className="btn btn-primary" onClick={onDismissError}>
+              OK, try again
             </button>
           }
         />
@@ -55,14 +56,18 @@ export function HomePage({ status, hasResult, onFile, onSample, onGo, onDismissE
         </div>
       ) : (
         <div className="actions">
-          <label className="btn big" htmlFor="cam">TAKE A PHOTO</label>
-          <input id="cam" type="file" accept="image/*" capture="environment" hidden onChange={pick} />
-          <label className="btn big" htmlFor="up">UPLOAD AN IMAGE</label>
-          <input id="up" type="file" accept="image/*" hidden onChange={pick} />
+          <input id="cam" className="sr-only" type="file" accept="image/*" capture="environment" onChange={pick} />
+          <label className="btn btn-primary big" htmlFor="cam">
+            <IconCamera size={20} /> Take a photo
+          </label>
+          <input id="up" className="sr-only" type="file" accept="image/*" onChange={pick} />
+          <label className="btn big" htmlFor="up">
+            <IconUpload size={20} /> Upload an image
+          </label>
         </div>
       )}
 
-      <h2 className="subhead">NO NOTICE HANDY? TRY A SAMPLE (MADE UP)</h2>
+      <h2 className="subhead">No notice handy? Try a sample (made up)</h2>
       <div className="actions">
         {SAMPLE_NOTICES.map((s) => (
           <button key={s.id} className="btn" disabled={busy} onClick={() => onSample(s)}>
@@ -82,10 +87,10 @@ export function HomePage({ status, hasResult, onFile, onSample, onGo, onDismissE
         engine files from a public CDN the first time, but never your picture. Samples work with no network.
       </p>
 
-      <h2 className="subhead">COMING NEXT</h2>
+      <h2 className="subhead">Coming next</h2>
       <p>
-        <button className="link" onClick={() => onGo(200)}>200 DICTAPHONE</button>{' '}
-        <button className="link" onClick={() => onGo(300)}>300 BOOK ROOM</button>
+        <button className="link" onClick={() => onGo(200)}>200 Dictaphone</button>{' '}
+        <button className="link" onClick={() => onGo(300)}>300 Book room</button>
       </p>
     </PageFrame>
   );

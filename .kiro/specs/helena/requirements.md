@@ -36,10 +36,11 @@ Helena turns messy inputs (a photo of a notice, a voice note, a book chapter) in
    - No video generation.
    - Only public-domain text is used.
 
-6. **Teletext look (shared).**
-   - Chunky monospace blocks, bright colour bands on black, numbered pages, a page-number input to jump between pages, and a blinking cursor.
-   - A "stitched from" strip: paper notice, tape recorder, printed book, browser tech, 1970s teletext.
-   - A friendly ghost on empty states. Error messages are funny and helpful, and the next step is always obvious.
+6. **Look and feel (shared).**
+   - Dark glass UI (translucent blurred panels, pill controls, one lime accent) driven by design tokens in `src/styles.css`.
+   - Teletext nods: numbered pages, a page-number input to jump between pages, and a monospace "stitched from" strip (paper notice, tape recorder, printed book, browser tech, 1970s teletext).
+   - A friendly line-icon ghost on empty states. Error messages are funny and helpful, and the next step is always obvious.
+   - Mobile first, readable at 360px, with reduced motion respected.
 
 7. **Trust and privacy.**
    - Nothing is stored or uploaded. There is no database, no server, and no localStorage or IndexedDB for user content. The screen says so.

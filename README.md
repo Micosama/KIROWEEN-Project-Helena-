@@ -13,6 +13,9 @@ Upload or photograph a notice. Helena reads it in the browser (Tesseract.js) and
 
 Anything uncertain is marked `CHECK ORIGINAL`. The original image sits beside the page. Two made-up sample notices work with no network.
 
+## Look
+Dark glass UI: frosted translucent panels, pill controls and a single lime accent, with teletext nods (numbered pages, a page-number jump input, a monospace "stitched from" strip). All colours, blur, radius, spacing and fonts are tokens at the top of `src/styles.css`.
+
 ## Privacy
 Everything runs in your browser. Nothing is stored or uploaded, and no AI API is called. Tesseract.js fetches its engine and English language files from a public CDN on first use (your image is not sent). Self-hosting those files is on the roadmap.
 

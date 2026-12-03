@@ -1,14 +1,17 @@
 ---
 inclusion: always
 ---
-# Teletext style guide
+# Visual style guide (dark glass with teletext nods)
 
-- Black background, chunky monospace font, uppercase page titles.
-- Colour bands use the classic teletext palette: red, green, yellow, blue, magenta, cyan, white. Keep text contrast high.
-- Every screen is a numbered page. A page-number input in the header jumps between pages. Section 1: 101 summary, 102 requirements, 103 contacts. Section 2 uses 2xx. Section 3 uses 3xx.
-- Show a blinking cursor next to the page-number input.
-- A "stitched from" strip lists: paper notice, tape recorder, printed book, browser tech, 1970s teletext.
-- Empty states show a friendly ghost and one obvious next step.
-- Error messages are funny but helpful, and always name the next step (for example "The ghost ate that photo. Try a clearer one.").
-- Respect `prefers-reduced-motion`: no flicker or zoom when it is set.
-- Mobile first. Pages must work at 360px wide with large tap targets.
+Helena uses a dark glassmorphism look. All colours, blur, radius, spacing and fonts are tokens in the `:root` block of `src/styles.css`. Change tokens there, not in components.
+
+- Near-black background with 2-3 very subtle, slowly drifting dark-grey gradient blobs. No drift under `prefers-reduced-motion`.
+- Panels are translucent white (about 7%), blurred (about 18px, 12px on phones), 1px light border, large radius. Provide a solid translucent fallback where `backdrop-filter` is unsupported.
+- Buttons and inputs are pills. The primary action is lime (`--accent`) with dark text. Secondary actions are glass with a light border. Do not nest blur on small controls.
+- Lime is for accents only. `CHECK ORIGINAL` uses the soft warning tone (`--warn`), never lime.
+- One sans-serif stack. Monospace only for page numbers (101, 102...) and the "stitched from" strip.
+- Text: about 90% white for headings, about 65% for secondary text. Keep WCAG AA contrast.
+- Keep the teletext ideas: numbered pages, a page-number jump input (small glass pill), Fastext-style page chips, and the "stitched from" strip (paper notice, tape recorder, printed book, browser tech, 1970s teletext).
+- Empty states show the line-icon ghost and one obvious next step. Errors are funny but helpful and name the next step.
+- Mobile first. Pages must work at 360px wide with tap targets of at least 40px.
+- Every page shows "Machine-read, check the original".

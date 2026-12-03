@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { NoticeExtraction, Found } from '../lib/extraction/index.ts';
 import { buildIcs } from '../lib/ics.ts';
 import { buildShareText } from '../lib/share.ts';
+import { IconCalendar, IconCopy, IconShare } from './Icons.tsx';
 import { CheckOriginal, EmptyState, FieldValue, PageFrame } from './Shell.tsx';
 
 export interface NoticeResult {
@@ -27,16 +28,16 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 function SampleBanner({ result }: { result: NoticeResult }) {
   if (!result.isSample) return null;
-  return <p className="sample-banner">SAMPLE NOTICE - MADE UP. Cached result, no scan needed.</p>;
+  return <p className="sample-banner">Sample notice, made up. Cached result, no scan needed.</p>;
 }
 
 export function OriginalPanel({ result }: { result: NoticeResult }) {
   return (
-    <aside className="original" aria-label="Original image">
-      <div className="band bg-white">ORIGINAL</div>
+    <aside className="original glass" aria-label="Original image">
+      <div className="original-head">Original</div>
       <img src={result.imageUrl} alt="The notice you provided" />
       <details>
-        <summary>WHAT THE READER SAW</summary>
+        <summary>What the reader saw</summary>
         <pre>{result.rawText.trim() || '(nothing)'}</pre>
       </details>
     </aside>
@@ -61,12 +62,12 @@ function CalendarButton({ iso, title }: { iso: string; title: string }) {
 
   return (
     <div className="calendar">
-      <label>
-        <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> I checked{' '}
+      <label className="switch-row">
+        <input type="checkbox" className="switch" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> I checked{' '}
         {iso} against the original
       </label>
-      <button className="btn" disabled={!confirmed} onClick={download}>
-        ADD DEADLINE TO CALENDAR (.ics)
+      <button className="btn btn-primary" disabled={!confirmed} onClick={download}>
+        <IconCalendar size={18} /> Add deadline to calendar (.ics)
       </button>
     </div>
   );
@@ -79,7 +80,7 @@ export function Page101({ result }: { result: NoticeResult }) {
   const calendarTitle = ex.headline && ex.headline.confidence === 'high' ? `${ex.headline.value} (deadline)` : 'Notice deadline';
 
   return (
-    <PageFrame num={101} title="SUMMARY AND DEADLINE" band="blue">
+    <PageFrame num={101} title="Summary and deadline">
       <SampleBanner result={result} />
       {blurry && (
         <p className="warn">The reader was not sure about this scan ({Math.round(result.ocrConfidence ?? 0)}% sure). Check everything against the original.</p>
@@ -133,14 +134,14 @@ export function Page101({ result }: { result: NoticeResult }) {
 export function Page102({ result, onHome }: { result: NoticeResult; onHome: () => void }) {
   const reqs = result.extraction.requirements;
   return (
-    <PageFrame num={102} title="REQUIREMENTS" band="green">
+    <PageFrame num={102} title="Requirements">
       <SampleBanner result={result} />
       {reqs.length === 0 ? (
         <EmptyState
           message="No requirement lines found. The ghost looked everywhere. Check the original."
           action={
-            <button className="btn" onClick={onHome}>
-              TRY ANOTHER NOTICE (100)
+            <button className="btn btn-primary" onClick={onHome}>
+              Try another notice (100)
             </button>
           }
         />
@@ -148,7 +149,7 @@ export function Page102({ result, onHome }: { result: NoticeResult; onHome: () =
         <ul className="checklist">
           {reqs.map((r, i) => (
             <li key={i}>
-              <span className="box" aria-hidden="true">☐</span>
+              <span className="box" aria-hidden="true" />
               <span>
                 <FieldValue f={r} />
               </span>
@@ -203,7 +204,7 @@ function ContactList({ title, kind, items }: { title: string; kind: 'email' | 'p
 export function Page103({ result }: { result: NoticeResult }) {
   const ex = result.extraction;
   return (
-    <PageFrame num={103} title="CONTACTS" band="magenta">
+    <PageFrame num={103} title="Contacts">
       <SampleBanner result={result} />
       <ContactList title="EMAIL" kind="email" items={ex.emails} />
       <ContactList title="PHONE" kind="phone" items={ex.phones} />
@@ -235,14 +236,18 @@ export function Page104({ result }: { result: NoticeResult }) {
   };
 
   return (
-    <PageFrame num={104} title="SHAREABLE VIEW" band="cyan">
+    <PageFrame num={104} title="Shareable view">
       <SampleBanner result={result} />
       <p>Phone numbers and emails are masked here, so it is safer to send on. Links are not masked.</p>
       <textarea className="share" readOnly value={text} rows={16} aria-label="Shareable text" />
       <div className="actions">
-        <button className="btn" onClick={copy}>COPY TEXT</button>
+        <button className="btn btn-primary" onClick={copy}>
+          <IconCopy size={18} /> Copy text
+        </button>
         {canShare && (
-          <button className="btn" onClick={share}>SHARE...</button>
+          <button className="btn" onClick={share}>
+            <IconShare size={18} /> Share
+          </button>
         )}
       </div>
       <p role="status" className="hint">{note}</p>
