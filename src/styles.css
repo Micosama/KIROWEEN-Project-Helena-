@@ -640,6 +640,7 @@ label.label { margin-bottom: var(--space-1); }
 .line-now { color: #fff; text-shadow: 0 0 18px rgba(184, 243, 74, 0.35); }
 .reader-status { margin: 0 0 var(--space-2); text-align: center; color: var(--text-muted); font-size: 0.95rem; }
 .reader-status.is-error { color: var(--warn); }
+.reader-note { margin: 0 0 var(--space-2); text-align: center; font-size: 0.8rem; color: var(--text-muted); }
 .reader-bottom .actions { justify-content: center; }
 
 /* ---------- motion ---------- */

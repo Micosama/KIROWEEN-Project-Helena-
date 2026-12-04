@@ -8,6 +8,8 @@ export interface BookResult {
   /** Where the text came from, for display. */
   source: string;
   passage: Passage;
+  /** True for the built-in public-domain chapters, false for text the user pasted. */
+  bundled: boolean;
 }
 
 /** Chapter 5, the cached demo passage. */
@@ -31,7 +33,7 @@ export function BookRoomPage({ onResult }: Props) {
       return;
     }
     setProblem('');
-    onResult({ source: `${chapter.title}, ${FRANKENSTEIN_SOURCE.author}`, passage });
+    onResult({ source: `${chapter.title}, ${FRANKENSTEIN_SOURCE.author}`, passage, bundled: true });
   };
 
   const fromPaste = () => {
@@ -41,7 +43,7 @@ export function BookRoomPage({ onResult }: Props) {
       return;
     }
     setProblem('');
-    onResult({ source: 'Your pasted text', passage });
+    onResult({ source: 'Your pasted text', passage, bundled: false });
   };
 
   const pasteHelp = pasted.trim().length < MIN_PASTE_CHARS ? `Paste at least ${MIN_PASTE_CHARS} characters to enable.` : '';

@@ -14,7 +14,8 @@
     "check": "npm run lint && npm run typecheck && npm run test",
     "scan-secrets": "bash scripts/scan-secrets.sh",
     "install-hooks": "bash scripts/install-git-hooks.sh",
-    "prepare": "bash scripts/install-git-hooks.sh || true"
+    "prepare": "bash scripts/install-git-hooks.sh || true",
+    "prewarm-tts": "node --experimental-strip-types --no-warnings scripts/prewarm-tts.ts"
   },
   "dependencies": {
     "react": "^19.0.0",

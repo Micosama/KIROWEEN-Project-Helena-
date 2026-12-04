@@ -1,0 +1,41 @@
+name: Pre-generate demo narration
+
+# Run this by hand: GitHub, Actions tab, "Pre-generate demo narration", Run workflow.
+# It needs a repository secret named GEMINI_API_KEY (Settings, Secrets and variables, Actions).
+# It makes the natural-voice audio for the built-in Frankenstein passages, saves it in public/audio,
+# and commits it to main, which makes Vercel redeploy.
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Make the files again even if they already exist (1 to force)'
+        required: false
+        default: '0'
+
+permissions:
+  contents: write
+
+jobs:
+  prewarm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate the audio
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FORCE: ${{ github.event.inputs.force }}
+        run: node --experimental-strip-types --no-warnings scripts/prewarm-tts.ts
+      - name: Commit the audio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/audio
+          if git diff --cached --quiet; then
+            echo "Nothing new to commit."
+          else
+            git commit -m "Add pre-generated demo narration"
+            git push
+          fi

@@ -43,7 +43,7 @@ function About({ onGo }: { onGo: (n: number) => void }) {
       <ul className="plain">
         <li>Everything is processed in your browser.</li>
         <li>Pictures, recordings and transcripts are not stored or uploaded. Close the tab and they are gone.</li>
-        <li>No AI service is called. Reading is done by simple rules, so it can be wrong.</li>
+        <li>Notices, voice notes and tension scores are read by simple rules, so they can be wrong. The one AI service is the optional natural narration in the Book Room: it sends the passage being read to Google's Gemini through Helena's server, and falls back to your browser's voice if it fails.</li>
         <li>Phone numbers and emails are masked in the shareable view (page 104).</li>
         <li>The OCR engine files come from a public CDN on first use. Your picture does not.</li>
         <li>Speech-to-text is done by your browser. In Chrome and Edge the audio goes to the browser maker's speech service. Type instead for fully private use.</li>
@@ -237,7 +237,7 @@ export default function App() {
       <main className="tt-main">{body}</main>
       <Fastext page={page} onGo={go} />
       <StitchedStrip />
-      <Footer />
+      <Footer page={page} />
     </div>
   );
 }

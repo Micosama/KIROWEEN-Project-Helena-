@@ -13,6 +13,21 @@ Upload or photograph a notice. Helena reads it in the browser (Tesseract.js) and
 
 Anything uncertain is marked `CHECK ORIGINAL`. The original image sits beside the page. Two made-up sample notices work with no network.
 
+## Natural narration (Book Room)
+The Book Room can read a passage with a natural, low, slow, ominous narrator voice from Google's **Gemini text-to-speech** (model `gemini-3.8-flash-tts`, voice `Algenib`, style given through Gemini's `speech_metadata`). It is called through a small Vercel serverless function, `api/tts.ts`, so the key never reaches the browser. The browser's own voice stays as the fallback.
+
+**What you must set in Vercel:** one environment variable named **`GEMINI_API_KEY`** (Project, Settings, Environment Variables). Create the key in Google AI Studio. Tick Production (and Preview if you want it there), then redeploy. Never prefix it with `VITE_`. Without it the app still works and says "Using the basic voice."
+
+How it behaves:
+- `POST /api/tts` with `{ text, voice? }` returns `audio/wav`. Text over 1200 characters gets a clear 413 error. The key is read from the environment only, and neither the key nor the text is ever logged.
+- The page asks for at most two requests per passage (each under 1200 characters) to stay inside the free tier.
+- It shows "Preparing voice..." and then plays the audio. Clips are cached by a hash of voice and text, so a replay makes no request. For the built-in public-domain demo text the clips are also kept on the device (Cache API). For text you pasted they are kept only until the tab closes.
+- On **any** failure (no key, rate limit, offline, a bad answer, a blocked player) it switches to the tuned browser voice and shows "Using the basic voice."
+- The natural voice is on by default for the built-in demo text and off by default for pasted text, because it sends the passage to Google. Helena does not store it and asks Google not to keep it (`store: false`).
+- The word highlight while reading is approximate with the natural voice, because Gemini does not return timings.
+
+**Pre-generated demo audio (so the demo works even when the free quota is gone).** In GitHub, add a repository secret `GEMINI_API_KEY` (Settings, Secrets and variables, Actions). Then open the Actions tab, choose "Pre-generate demo narration" and Run workflow. It makes WAV files for the three built-in passages, saves them in `public/audio` with a `manifest.json`, and commits them to `main`. The app uses these first. (The GitHub secret and the Vercel variable are separate: set both.)
+
 ## Dictaphone (pages 200 to 202)
 - **200** a tape-deck page with live dictation: tap the big button and your words stream into the text box as you speak (browser speech recognition, interim words shown live). Every stage has a clear on-screen message (Listening, Hearing you, Stopped, and a specific message for a blocked mic, no speech, no microphone, no network, or speech service turned off). Typing always works: the text box is the transcript, and in browsers with no speech recognition (Firefox) it gets focus with a calm note. "Turn into pages" always says why it is unavailable. Speech recognition can only hear the live mic, so recording is an opt-in extra ("Also keep a recording to play back") offered only on desktop browsers, because recording and dictating clash on phones.
 - **201** essentials from the transcript, found with simple rules: tasks, dates, times, key facts and contacts, all in your own words. Relative days like "Tuesday morning" are shown as spoken and marked `CHECK ORIGINAL`, never turned into a date. A masked summary can be copied.
@@ -33,7 +48,7 @@ Dark glass UI: frosted translucent panels, pill controls and a single lime accen
 On the first visit of each browser session, a giant hairy spider creeps toward the camera across a dark corrugated-metal wall with cobwebs in the corners, then rears up and lunges, and the page fades in (about 3.8s). It is drawn entirely in SVG and CSS (no images). Each leg has two segments and a knee joint, and the legs step one at a time. The body rocks and settles at each step, the fur has a fuzzy filtered outline, and the amber eyes glow brighter as she gets close, lighting the wall orange. Every brightness change is a smooth ramp, with no flashing and no sound. Only transform and opacity animate; the legs are separate small SVG tiles rotated on the compositor so they do not repaint. Skip with the pill, a tap, or Escape. Replay it with `?spider=1` in the URL or the small spider button in the footer. It is skipped when the browser asks for reduced motion. The once-per-session flag is a single `sessionStorage` key (`helena:intro-seen`), which holds no user content. To remove the feature, see the header comment in `src/components/SpiderIntro.tsx`.
 
 ## Privacy
-Everything runs in your browser. Nothing is stored or uploaded by Helena, and no AI API is called. One caveat: speech-to-text is done by your browser, and in Chrome and Edge that means the audio is sent to the browser maker's speech service. Type instead for fully private use. Tesseract.js fetches its engine and English language files from a public CDN on first use (your image is not sent). Self-hosting those files is on the roadmap.
+Everything runs in your browser. Nothing is stored by Helena, and no AI API is used for notices, voice notes or tension scoring. Two caveats. First, the optional natural narration in the Book Room sends the passage being read to Google's Gemini through Helena's own server function (see below). Second, speech-to-text is done by your browser, and in Chrome and Edge that means the audio is sent to the browser maker's speech service. Type instead for fully private use. Tesseract.js fetches its engine and English language files from a public CDN on first use (your image is not sent). Self-hosting those files is on the roadmap.
 
 ## Setup
 ```

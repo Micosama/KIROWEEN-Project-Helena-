@@ -98,10 +98,16 @@ export function StitchedStrip() {
   );
 }
 
-export function Footer() {
+export function Footer({ page }: { page?: number }) {
+  // The natural voice sends the passage being read to Google, so say so where it can happen.
+  const bookRoom = page === 300 || page === 301;
   return (
     <footer className="tt-footer">
-      <p>Processed in your browser. Nothing is stored or uploaded.</p>
+      <p>
+        {bookRoom
+          ? 'Processed in your browser. Helena stores nothing. The optional natural voice sends the passage being read to Google.'
+          : 'Processed in your browser. Nothing is stored or uploaded.'}
+      </p>
       <SpiderReplayButton />
     </footer>
   );

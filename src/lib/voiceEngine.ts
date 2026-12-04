@@ -1,10 +1,12 @@
 /**
  * Reading a passage aloud, behind a small interface.
  *
- * `VoiceEngine` is all the rest of the app knows about speech. Today the only engine is the
- * browser's built-in SpeechSynthesis. To use a better in-browser voice later (for example
- * kokoro-js), write another class that implements `VoiceEngine` and return it from
- * `createEngine()`. Nothing else needs to change.
+ * `VoiceEngine` is all the rest of the app knows about speech. There are two engines:
+ *  - SpeechSynthesisEngine: the browser's built-in voice, tuned. Always works offline.
+ *  - GeminiEngine (geminiEngine.ts): a natural voice from Google's Gemini through /api/tts. It wraps
+ *    the basic voice and falls back to it by itself on any failure.
+ * To use another voice later (for example kokoro-js in the browser), write a class that implements
+ * `VoiceEngine` and return it from `createEngine()`. Nothing else needs to change.
  *
  * SpeechSynthesis engine:
  *  - picks the best English voice available (see pickBestVoice)
@@ -13,6 +15,7 @@
  *    gets a real pause
  */
 
+import { GeminiEngine } from './geminiEngine.ts';
 import { pickBestVoice, planSpeech } from './narration.ts';
 import type { Chunk, VoiceInfo } from './narration.ts';
 
@@ -23,6 +26,15 @@ export interface NarrationHandlers {
   onEnd(): void;
   /** Reading failed. `message` is safe to show to the user. */
   onError(message: string): void;
+  /** The natural voice is being prepared (fetched or loaded). Only the natural voice calls this. */
+  onPreparing?(): void;
+  /** The natural voice could not be used and the basic voice took over. `note` is safe to show. */
+  onFallback?(note: string, reason: string): void;
+}
+
+export interface SpeakOptions {
+  /** True when the text is built-in public-domain text, so its audio may be kept on this device. */
+  persist?: boolean;
 }
 
 export interface Narration {
@@ -39,7 +51,9 @@ export interface VoiceEngine {
   /** The speech plan for a passage, so the screen can highlight the chunk being read. */
   plan(text: string): Chunk[];
   /** Starts reading. Call it from a tap. */
-  speak(text: string, handlers: NarrationHandlers): Narration;
+  speak(text: string, handlers: NarrationHandlers, options?: SpeakOptions): Narration;
+  /** Optional: call from a tap before anything asynchronous, so phones allow speech to start later. */
+  unlock?(): void;
 }
 
 // ------------------------------------------------- SpeechSynthesis engine
@@ -49,6 +63,7 @@ interface SynthVoice extends VoiceInfo {
 }
 interface Utterance {
   text: string;
+  volume?: number;
   lang: string;
   rate: number;
   pitch: number;
@@ -136,6 +151,18 @@ export class SpeechSynthesisEngine implements VoiceEngine {
     return planSpeech(text);
   }
 
+  /** Speaks nothing, silently, so a phone lets this page start speech later without a fresh tap. */
+  unlock(): void {
+    if (!this.synth || !this.Utt) return;
+    try {
+      const u = new this.Utt('');
+      u.volume = 0;
+      this.synth.speak(u);
+    } catch {
+      /* best effort */
+    }
+  }
+
   speak(text: string, h: NarrationHandlers): Narration {
     const synth = this.synth;
     const Utt = this.Utt;
@@ -214,7 +241,11 @@ export class SpeechSynthesisEngine implements VoiceEngine {
   }
 }
 
-/** The one place that decides which engine the app uses. Swap this to change the voice. */
-export function createEngine(): VoiceEngine {
-  return new SpeechSynthesisEngine();
+/**
+ * The one place that decides which engine the app uses. Swap this to change the voice.
+ * `natural: true` gives the Gemini voice with the basic voice as its automatic fallback.
+ */
+export function createEngine(options: { natural?: boolean } = {}): VoiceEngine {
+  const basic = new SpeechSynthesisEngine();
+  return options.natural ? new GeminiEngine(basic) : basic;
 }

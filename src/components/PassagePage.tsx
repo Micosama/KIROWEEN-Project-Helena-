@@ -26,10 +26,17 @@ type Reading =
   | { status: 'error'; message: string };
 
 export function PassagePage({ book, onGo }: { book: BookResult | null; onGo: (n: number) => void }) {
-  // The one place the app chooses a voice engine. Swap createEngine() to change the voice.
-  const engine = useMemo(() => createEngine(), []);
+  // Two engines: the natural Gemini voice (which falls back to the basic voice by itself) and the basic voice.
+  // createEngine() is the one place that decides what they are.
+  const basic = useMemo(() => createEngine({ natural: false }), []);
+  const natural = useMemo(() => createEngine({ natural: true }), []);
+  // The natural voice sends the passage to Google. That is fine for the built-in public-domain text,
+  // so it starts on there. For text the user pasted it starts off and they choose.
+  const [useNatural, setUseNatural] = useState(() => book?.bundled === true);
+  const engine = useNatural ? natural : basic;
   const [reading, setReading] = useState<Reading>({ status: 'closed' });
   const [voiceName, setVoiceName] = useState('');
+  const [fallbackNote, setFallbackNote] = useState('');
   const narration = useRef<Narration | null>(null);
 
   // Stop the voice if the user leaves the page.
@@ -55,17 +62,28 @@ export function PassagePage({ book, onGo }: { book: BookResult | null; onGo: (n:
   const { passage, source } = book;
   const b = passage.breakdown;
   const canRead = engine.available();
+  const reasonOff = book.bundled ? '' : ' It is off by default for text you pasted.';
 
   // Called straight from the tap, because phones only let a tap start speech.
   const read = () => {
     narration.current?.stop();
+    setFallbackNote('');
     setReading({ status: 'preparing' });
     void engine.prepare().then((v) => setVoiceName(v.voice));
-    narration.current = engine.speak(passage.text, {
-      onChunk: (i) => setReading({ status: 'reading', chunk: i }),
-      onEnd: () => setReading({ status: 'done' }),
-      onError: (message) => setReading({ status: 'error', message }),
-    });
+    narration.current = engine.speak(
+      passage.text,
+      {
+        onChunk: (i) => setReading({ status: 'reading', chunk: i }),
+        onEnd: () => setReading({ status: 'done' }),
+        onError: (message) => setReading({ status: 'error', message }),
+        onPreparing: () => setReading({ status: 'preparing' }),
+        onFallback: (note) => {
+          setFallbackNote(note);
+          void basic.prepare().then((v) => setVoiceName(v.voice));
+        },
+      },
+      { persist: book.bundled },
+    );
   };
 
   const close = () => {
@@ -95,6 +113,19 @@ export function PassagePage({ book, onGo }: { book: BookResult | null; onGo: (n:
         ))}
       </div>
 
+      {natural.available() && (
+        <label className="switch-row">
+          <input
+            type="checkbox"
+            className="switch"
+            checked={useNatural}
+            disabled={reading.status !== 'closed'}
+            onChange={(e) => setUseNatural(e.target.checked)}
+          />
+          Natural voice (Gemini)
+        </label>
+      )}
+
       <div className="actions">
         <button type="button" className="btn btn-primary" onClick={read} disabled={!canRead} aria-describedby="read-help">
           Read aloud
@@ -104,8 +135,13 @@ export function PassagePage({ book, onGo }: { book: BookResult | null; onGo: (n:
         </button>
       </div>
       <p id="read-help" className="hint">
-        {canRead ? 'Uses your browser’s own voice. Nothing is uploaded.' : "This browser can't read aloud. You can still read the passage here."}
+        {!canRead
+          ? "This browser can't read aloud. You can still read the passage here."
+          : useNatural
+            ? `The natural voice sends this passage to Google's Gemini, through Helena's server, to be spoken. Helena does not store it and asks Google not to keep it. If it fails, the basic voice takes over.${reasonOff}`
+            : 'Uses your browser’s own basic voice. Nothing is uploaded.'}
       </p>
+      {fallbackNote && reading.status === 'closed' && <p className="hint">{fallbackNote}</p>}
 
       {/* A portal: the page card uses backdrop-filter, which would trap a fixed full-screen view inside the card. */}
       {reading.status !== 'closed' &&
@@ -115,6 +151,7 @@ export function PassagePage({ book, onGo }: { book: BookResult | null; onGo: (n:
             chunks={engine.plan(passage.text)}
             reading={reading}
             voiceName={voiceName}
+            note={fallbackNote}
             onStop={close}
             onAgain={read}
           />,
@@ -131,6 +168,8 @@ interface ReadingViewProps {
   chunks: Chunk[];
   reading: Exclude<Reading, { status: 'closed' }>;
   voiceName: string;
+  /** Shown when the natural voice was not used, for example "Using the basic voice." */
+  note: string;
   onStop: () => void;
   onAgain: () => void;
 }
@@ -138,7 +177,7 @@ interface ReadingViewProps {
 function statusLine(reading: ReadingViewProps['reading']): string {
   switch (reading.status) {
     case 'preparing':
-      return 'Warming up the voice...';
+      return 'Preparing voice...';
     case 'reading':
       return 'Reading...';
     case 'done':
@@ -148,7 +187,7 @@ function statusLine(reading: ReadingViewProps['reading']): string {
   }
 }
 
-function ReadingView({ text, chunks, reading, voiceName, onStop, onAgain }: ReadingViewProps) {
+function ReadingView({ text, chunks, reading, voiceName, note, onStop, onAgain }: ReadingViewProps) {
   const current = reading.status === 'reading' ? reading.chunk : reading.status === 'done' ? chunks.length : -1;
   const currentRef = useRef<HTMLSpanElement>(null);
   const mainButton = useRef<HTMLButtonElement>(null);
@@ -205,6 +244,7 @@ function ReadingView({ text, chunks, reading, voiceName, onStop, onAgain }: Read
         <p className={`reader-status${reading.status === 'error' ? ' is-error' : ''}`} role="status" aria-live="polite">
           {statusLine(reading)}
         </p>
+        {note && <p className="reader-note">{note}</p>}
         <div className="actions">
           {(reading.status === 'done' || reading.status === 'error') && (
             <button type="button" className="btn btn-primary" onClick={onAgain}>

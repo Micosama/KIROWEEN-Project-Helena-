@@ -39,3 +39,14 @@ Finish each section before starting the next. Cut from the bottom if time runs s
 - [ ] 4.2 Vercel deploy, then verify demo mode works offline.
 - [ ] 4.3 Demo script (3 min): photo to page in the first 15s, then voice note to letter, then Frankenstein, with the spec, steering and a hook visible on screen.
 - [ ] 4.4 Final check against the requirements above.
+
+## 5. Natural narration (added after the first build)
+- [x] 5.1 Check Google's current Gemini TTS docs: model, request format, voices, audio format.
+- [x] 5.2 `api/tts.ts`: POST {text, voice?}, 1200 character limit, key from env only, WAV output, no key or text in logs.
+- [x] 5.3 Client: at most two requests per passage, "Preparing voice...", audio element, cache by hash (memory, plus Cache API for demo text).
+- [x] 5.4 Low, slow, ominous narrator style through `speech_metadata`.
+- [x] 5.5 Automatic fallback to the tuned browser voice on any failure, with the note "Using the basic voice."
+- [x] 5.6 Pre-generation script and GitHub workflow for the built-in demo passages (script tested with a stub; the real run needs the key).
+- [ ] 5.7 Run the "Pre-generate demo narration" workflow once the GEMINI_API_KEY secret exists, so `public/audio` is committed.
+- [x] 5.8 `GEMINI_API_KEY` in `.env.example`, `vercel.json` function duration, tests.
+

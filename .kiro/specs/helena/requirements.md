@@ -1,6 +1,6 @@
 # Helena: Requirements
 
-Helena turns messy inputs (a photo of a notice, a voice note, a book chapter) into short, numbered teletext pages. It runs fully in the browser with no paid AI API.
+Helena turns messy inputs (a photo of a notice, a voice note, a book chapter) into short, numbered teletext pages. It runs in the browser with no paid AI API (the one optional exception is the natural narration in requirement 10).
 
 **Assumed stack (change if you disagree):** Vite + React + TypeScript, Tesseract.js, Web Speech API, SpeechSynthesis, Vitest, ESLint. Deployed to Vercel as a static site.
 
@@ -59,9 +59,13 @@ Helena turns messy inputs (a photo of a notice, a voice note, a book chapter) in
    - A 3-minute demo script is included.
 
 ## Out of scope
-LLM or paid API calls, accounts, storage of user content, video generation, and non-public-domain books.
+LLM or paid API calls (except the optional natural narration, requirement 10), accounts, storage of user content, video generation, and non-public-domain books.
 
 ## Open questions
 - Is the stack above acceptable?
 - Should Section 1 handle only English notices? I assume English only for the hackathon.
 - What deploy target and repo name should I use? I assume a Vercel static deploy and a repo named `helena`.
+
+## Addendum: natural narration (added after the first build)
+10. **Natural narration (Book Room).** The Book Room can read a passage with Google's Gemini text-to-speech, called through a Vercel serverless function (`api/tts.ts`) with the key in `GEMINI_API_KEY` on the server only. The browser voice remains the automatic fallback on any failure, and the screen says "Using the basic voice." Audio is cached so replays make no request, and audio for the built-in demo passages is pre-generated and committed so the demo works without quota. This is the only remote AI call in the app, it is optional, and the screen says the passage is sent to Google.
+
