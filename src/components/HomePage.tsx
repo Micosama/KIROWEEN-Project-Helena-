@@ -91,7 +91,9 @@ export function HomePage({ status, hasResult, onFile, onSample, onGo, onDismissE
       <p>
         <button className="link" onClick={() => onGo(200)}>200 Dictaphone: a voice note to tasks and a letter</button>
       </p>
-      <p className="hint">300 Book room is coming later.</p>
+      <p>
+        <button className="link" onClick={() => onGo(300)}>300 Book room: the tensest scene of a chapter, read aloud</button>
+      </p>
     </PageFrame>
   );
 }

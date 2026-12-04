@@ -2,7 +2,7 @@
 
 A teletext-style helper that pulls the essentials out of messy things. Built for Kiroween 2026 (Frankenstein category).
 
-**Status:** Section 1 (Notices) and Section 2 (Dictaphone) are built. Book Room (3xx) is next. See `.kiro/specs/helena/`.
+**Status:** all three sections are built: Notices (1xx), Dictaphone (2xx) and Book Room (3xx). See `.kiro/specs/helena/`.
 
 ## What works now
 Upload or photograph a notice. Helena reads it in the browser (Tesseract.js) and shows:
@@ -18,6 +18,13 @@ Anything uncertain is marked `CHECK ORIGINAL`. The original image sits beside th
 - **201** essentials from the transcript, found with simple rules: tasks, dates, times, key facts and contacts, all in your own words. Relative days like "Tuesday morning" are shown as spoken and marked `CHECK ORIGINAL`, never turned into a date. A masked summary can be copied.
 - **202** "Write it for me": fill-in letter templates (request, application, complaint, leave). Your words and any dates you said are slotted in, anything missing stays a visible `[GAP]`, and you edit the letter before using it. The template wording makes no legal, medical or financial claims (a test checks this).
 - A made-up sample voice note works with no microphone and no network.
+
+## Book Room (pages 300 and 301)
+- **300** pick one of three bundled Frankenstein chapters (Mary Shelley, public domain, from Project Gutenberg eBook #84) or paste your own public-domain chapter. Helena cannot check copyright, so the page asks for public-domain texts only. "Quick demo" jumps straight to a cached chapter.
+- **301** the tensest passage as a teletext-style page, copied word for word from the chapter, with its score and why. A rule-based **tension score** (see `src/lib/tension.ts`) gives points per sentence for intense words (+2 each), exclamation marks (+2 each), short sentences (+1) and dialogue (+1), then picks the run of about 90 to 170 words with the most points per 100 words.
+- **Read aloud** opens a full-screen view with a slow zoom and a gentle, slow flicker (small brightness dips, well under three per second, and none at all if the browser asks for reduced motion). The line being read is lit up. The voice is the browser's own SpeechSynthesis: it picks the best English voice available, speaks a little slower than normal, and pauses at punctuation (longer after sentences, shorter after commas, longest between paragraphs).
+- The voice sits behind a small interface, `VoiceEngine` in `src/lib/voiceEngine.ts`. To use a better in-browser voice later (kokoro-js), write another class that implements it and return it from `createEngine()`. Nothing else changes.
+- No video is generated.
 
 ## Look
 Dark glass UI: frosted translucent panels, pill controls and a single lime accent, with teletext nods (numbered pages, a page-number jump input, a monospace "stitched from" strip). All colours, blur, radius, spacing and fonts are tokens at the top of `src/styles.css`.
@@ -44,8 +51,16 @@ Copy `.env.example` to `.env` if you ever need secrets. `.env` is gitignored. To
 - `src/lib/essentials.ts`, `src/lib/letters.ts`, `src/lib/dictation.ts` voice-note extraction, letter templates, and the dictation messages and state machine (pure, unit-tested)
 - `src/lib/speech.ts`, `src/lib/recorder.ts` thin wrappers over the browser's speech recognition and MediaRecorder (the speech wrapper is tested with a fake engine)
 - `src/lib/ics.ts`, `src/lib/share.ts` calendar export and masked share text
-- `src/demo/` cached sample notices
+- `src/lib/tension.ts`, `src/lib/narration.ts`, `src/lib/voiceEngine.ts` the tension scorer, the pause planner and voice picker, and the swappable voice engine (tested, the engine with a fake `speechSynthesis`)
+- `src/demo/` cached sample notices, the sample voice note, and three bundled Frankenstein chapters
 - `.kiro/` spec, steering and hooks (kept in the repo on purpose)
 
 ## License
 MIT
+
+## Roadmap
+- A better voice with [kokoro-js](https://github.com/hexgrad/kokoro) running in the browser, plugged in through `VoiceEngine`.
+- Optional LLM-based extraction for notices and voice notes, plugged in through the `Extractor` interface in `src/lib/extraction/types.ts`. It would stay optional and clearly labelled.
+- Self-host the OCR engine and language files, so a first scan needs no CDN.
+- A service worker so the whole app, not just the demo data, works fully offline.
+- More public-domain books, and a real photoreal walk cycle for the intro (needs a video made outside the browser).

@@ -547,13 +547,111 @@ label.label { margin-bottom: var(--space-1); }
 .transcript summary { min-height: 32px; cursor: pointer; color: var(--accent); }
 .transcript p { margin: var(--space-2) 0 0; font-size: 0.9rem; color: var(--text-muted); overflow-wrap: anywhere; }
 
+/* ---------- book room (pages 300 and 301) ---------- */
+.passage {
+  margin: var(--space-4) 0;
+  padding: var(--space-4) var(--space-5);
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: var(--text-strong);
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+}
+.passage p { margin: 0 0 var(--space-3); }
+.passage p:last-child { margin-bottom: 0; }
+.meter {
+  display: block;
+  width: 100%;
+  max-width: 220px;
+  height: 8px;
+  margin-top: var(--space-2);
+  overflow: hidden;
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+}
+.meter > span { display: block; height: 100%; background: var(--accent); border-radius: var(--radius-pill); }
+
+/* full-screen reading view: slow zoom and a gentle flicker behind the words */
+.reader {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
+  overflow: hidden;
+  background: #000;
+}
+.reader-zoom {
+  position: absolute;
+  inset: -10%;
+  background:
+    radial-gradient(60% 45% at 50% 38%, rgba(120, 130, 145, 0.2), transparent 70%),
+    radial-gradient(50% 40% at 20% 85%, rgba(90, 48, 24, 0.22), transparent 70%),
+    repeating-linear-gradient(90deg, #050607 0, #0d1115 6px, #181d22 11px, #0d1115 16px, #050607 24px);
+  animation: reader-zoom 60s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes reader-zoom { from { transform: scale(1); } to { transform: scale(1.14); } }
+.reader-scan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 0, rgba(255, 255, 255, 0.035) 1px, transparent 1px, transparent 3px),
+    radial-gradient(ellipse 85% 75% at 50% 46%, transparent 35%, rgba(0, 0, 0, 0.85) 100%);
+}
+/* small, slow, irregular dips in brightness: well under three a second and never a hard flash */
+.reader-flicker {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #000;
+  opacity: 0;
+  animation: reader-flicker 7s linear infinite;
+}
+@keyframes reader-flicker {
+  0%, 5%, 9%, 31%, 36%, 66%, 73%, 100% { opacity: 0; }
+  7% { opacity: 0.12; }
+  33% { opacity: 0.09; }
+  69% { opacity: 0.06; }
+  71% { opacity: 0.13; }
+}
+.reader-top, .reader-bottom { position: relative; z-index: 1; }
+.reader-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.reader-voice { font-size: 0.8rem; color: var(--text-muted); text-align: right; }
+.reader-text {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  margin: var(--space-4) 0;
+  padding: var(--space-4) 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  white-space: pre-wrap;
+  font-size: clamp(1.15rem, 4.6vw, 1.7rem);
+  line-height: 1.65;
+}
+.line { transition: color 0.4s ease, opacity 0.4s ease; }
+.line-was { color: rgba(255, 255, 255, 0.45); }
+.line-next { color: rgba(255, 255, 255, 0.55); }
+.line-now { color: #fff; text-shadow: 0 0 18px rgba(184, 243, 74, 0.35); }
+.reader-status { margin: 0 0 var(--space-2); text-align: center; color: var(--text-muted); font-size: 0.95rem; }
+.reader-status.is-error { color: var(--warn); }
+.reader-bottom .actions { justify-content: center; }
+
 /* ---------- motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   body::before,
   body::after,
   .ghost,
   .deck.is-recording .reel,
-  .deck.is-recording .rec::after { animation: none; }
+  .deck.is-recording .rec::after,
+  .reader-zoom,
+  .reader-flicker { animation: none; }
+  .line { transition: none; }
   .switch,
   .switch::before { transition: none; }
 }

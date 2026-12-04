@@ -27,12 +27,12 @@ Finish each section before starting the next. Cut from the bottom if time runs s
 - [x] 2.6 Demo mode: 1 sample voice note (cached transcript and results).
 
 ## 3. Book Room (about 3h, only after 1 and 2 work)
-- [ ] 3.1 Bundle a short Frankenstein excerpt (Project Gutenberg, with attribution), plus a paste box.
-- [ ] 3.2 Tension scorer (intense words, exclamation marks, short sentences, dialogue density). Select the top passage, with tests.
-- [ ] 3.3 Teletext page for the passage.
-- [ ] 3.4 `VoiceEngine` interface and `SpeechSynthesisEngine` (best voice, slower rate, punctuation pauses). Document the swap-in path for kokoro-js.
-- [ ] 3.5 Flicker and slow-zoom animation during playback, with a `prefers-reduced-motion` fallback.
-- [ ] 3.6 Demo mode: 1 cached Frankenstein passage.
+- [x] 3.1 Bundle a short Frankenstein excerpt (Project Gutenberg, with attribution), plus a paste box.
+- [x] 3.2 Tension scorer (intense words, exclamation marks, short sentences, dialogue density). Select the top passage, with tests.
+- [x] 3.3 Teletext page for the passage.
+- [x] 3.4 `VoiceEngine` interface and `SpeechSynthesisEngine` (best voice, slower rate, punctuation pauses). Document the swap-in path for kokoro-js.
+- [x] 3.5 Flicker and slow-zoom animation during playback, with a `prefers-reduced-motion` fallback.
+- [x] 3.6 Demo mode: 1 cached Frankenstein passage.
 
 ## 4. Ship (about 2h)
 - [ ] 4.1 README: what it is, how it is stitched, setup, privacy rules, roadmap.

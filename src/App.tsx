@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { BookRoomPage } from './components/BookRoomPage.tsx';
+import type { BookResult } from './components/BookRoomPage.tsx';
 import { DictaphonePage } from './components/DictaphonePage.tsx';
 import { HomePage } from './components/HomePage.tsx';
+import { PassagePage } from './components/PassagePage.tsx';
 import type { Status } from './components/HomePage.tsx';
 import { OriginalPanel, Page101, Page102, Page103, Page104 } from './components/NoticePages.tsx';
 import type { NoticeResult } from './components/NoticePages.tsx';
@@ -52,7 +55,6 @@ function About({ onGo }: { onGo: (n: number) => void }) {
             <button className="link" onClick={() => onGo(p.num)}>{p.num} {p.label}</button>
           </li>
         ))}
-        <li>300 Book room (coming later)</li>
       </ul>
     </PageFrame>
   );
@@ -65,6 +67,8 @@ export default function App() {
   // Voice note: what is in the text box on 200, and the pages built from it for 201 and 202.
   const [voiceDraft, setVoiceDraft] = useState('');
   const [voice, setVoice] = useState<VoiceResult | null>(null);
+  // Book room: the tense passage found on 300, shown on 301.
+  const [book, setBook] = useState<BookResult | null>(null);
 
   // Free the previous picture from memory whenever it is replaced.
   useEffect(() => {
@@ -203,17 +207,15 @@ export default function App() {
     body = <LetterPage voice={voice} onGo={go} />;
   } else if (page === 300) {
     body = (
-      <PageFrame num={page} title="Book room">
-        <EmptyState
-          message="Still being stitched together. The ghost is sewing as fast as it can."
-          action={
-            <button className="btn btn-primary" onClick={home}>
-              Back to 100
-            </button>
-          }
-        />
-      </PageFrame>
+      <BookRoomPage
+        onResult={(r) => {
+          setBook(r);
+          go(301);
+        }}
+      />
     );
+  } else if (page === 301) {
+    body = <PassagePage book={book} onGo={go} />;
   } else {
     body = (
       <PageFrame num={page} title="Page not found">
