@@ -45,7 +45,7 @@ export function isIntense(word: string): boolean {
 
 // -------------------------------------------------------------- cleaning
 
-const MAX_CHARS = 500_000;
+const MAX_CHARS = 2_000_000;
 
 /**
  * Tidies pasted or bundled book text: removes a Project Gutenberg header and footer if present,
