@@ -66,7 +66,8 @@ export function joinPages(pages: string[]): { text: string; pageStarts: number[]
     const page = pages[i].trim();
     if (i > 0 && text.length > 0 && page.length > 0) {
       // A page that ends a sentence also ends the paragraph. Otherwise the paragraph carries on.
-      text += /[.!?]["'”’)\]]*$/.test(text) ? '\n\n' : '\n';
+      const firstLine = page.split('\n', 1)[0];
+      text += /[.!?]["'”’)\]]*$/.test(text) || parseHeadingLine(firstLine) !== null ? '\n\n' : '\n';
     }
     pageStarts.push(text.length);
     text += page;
