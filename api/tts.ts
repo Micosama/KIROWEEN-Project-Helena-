@@ -13,6 +13,7 @@
  *              unary calls return a complete WAV (24 kHz, 16-bit, mono). Raw PCM (audio/l16) is wrapped here.
  *  - The spoken `text` is synthesised verbatim, so the performance direction goes in `speech_metadata.style`,
  *    never in the text. `<short pause>` and `<long pause>` are documented inline tags.
+ *  - The optional `tone` field picks one of the styles in TONE_STYLES below. An unknown tone means Scary.
  *
  * Rules for this file:
  *  - GEMINI_API_KEY comes from the environment only. It is never logged, returned or put in an error.
@@ -44,15 +45,58 @@ export const VOICES = [
 /** Algenib is described as "gravelly": the closest of the 30 to a low, ominous narrator. */
 export const DEFAULT_VOICE = 'Algenib';
 
-/** Performance direction, in the structure Google's docs recommend (audio profile, scene, director's notes). */
-export const NARRATOR_STYLE = [
-  'AUDIO PROFILE: A low, slow, ominous narrator reading a gothic horror novel aloud.',
-  'THE SCENE: A candle-lit study at midnight. Wind at the shutters. Everything is very quiet.',
-  "DIRECTOR'S NOTES:",
-  '- Style: low, hushed and grave, with quiet dread building. Never shouting, never hurried.',
-  '- Pace: slow and deliberate, with real pauses at punctuation and a long pause between paragraphs.',
-  '- Accent: British English.',
-].join('\n');
+export type ToneId = 'scary' | 'normal' | 'projecting' | 'preaching';
+export const DEFAULT_TONE: ToneId = 'scary';
+
+const lines = (...l: string[]): string => l.join('\n');
+
+/**
+ * Performance directions, in the structure Google's docs recommend (audio profile, scene, director's notes).
+ * This is a COPY of the styles in src/lib/tones.ts, which is the one source of truth. This file cannot
+ * import it (it must stay self-contained), so a test fails if the two ever differ.
+ */
+export const TONE_STYLES: Record<ToneId, string> = {
+  scary: lines(
+    'AUDIO PROFILE: A low, slow, ominous narrator reading a gothic horror novel aloud.',
+    'THE SCENE: A candle-lit study at midnight. Wind at the shutters. Everything is very quiet.',
+    "DIRECTOR'S NOTES:",
+    '- Style: low, hushed and grave, with quiet dread building. Never shouting, never hurried.',
+    '- Pace: slow and deliberate, with real pauses at punctuation and a long pause between paragraphs.',
+    '- Accent: British English.',
+  ),
+  normal: lines(
+    'AUDIO PROFILE: A clear, natural audiobook narrator reading a novel aloud.',
+    'THE SCENE: A quiet, comfortable room, with one listener close by.',
+    "DIRECTOR'S NOTES:",
+    '- Style: warm, natural and unforced. Let the story speak for itself.',
+    '- Pace: an even, comfortable pace, with natural pauses at punctuation and a short pause between paragraphs.',
+    '- Accent: British English.',
+  ),
+  projecting: lines(
+    'AUDIO PROFILE: A confident speaker addressing a large hall, reading a passage aloud.',
+    'THE SCENE: A big hall full of people. With no microphone, the voice must carry to the very back row.',
+    "DIRECTOR'S NOTES:",
+    '- Style: loud, clear and commanding, with crisp consonants and full breath support. Projected, not shouted and not harsh.',
+    '- Pace: measured and steady, a little slower than conversation so every word lands, with clear pauses at punctuation.',
+    '- Accent: British English.',
+  ),
+  preaching: lines(
+    'AUDIO PROFILE: A solemn preacher delivering a sermon from a pulpit, reading a passage aloud.',
+    'THE SCENE: A stone church, a hushed congregation, long echoes.',
+    "DIRECTOR'S NOTES:",
+    '- Style: solemn, resonant and heartfelt. The voice rises and falls in long, rolling waves, building to emphasis and then settling back into a hush.',
+    '- Pace: deliberate, with dramatic pauses after sentences and a long pause between paragraphs.',
+    '- Accent: British English.',
+  ),
+};
+
+/** The Scary style, kept under its old name. */
+export const NARRATOR_STYLE = TONE_STYLES.scary;
+
+/** A tone from a request. Anything that is not one of the known tones is the default (Scary). */
+export function resolveTone(value: unknown): ToneId {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(TONE_STYLES, value) ? (value as ToneId) : DEFAULT_TONE;
+}
 
 const REQUEST_TIMEOUT_MS = 55_000;
 const SAMPLE_RATE = 24_000;
@@ -83,13 +127,13 @@ export class TtsError extends Error {
 
 // -------------------------------------------------------------- validation
 
-export type Validation = { ok: true; text: string; voice: string } | { ok: false; status: number; body: FailureBody };
+export type Validation = { ok: true; text: string; voice: string; tone: ToneId } | { ok: false; status: number; body: FailureBody };
 
 export function validateRequest(body: unknown): Validation {
   if (typeof body !== 'object' || body === null) {
     return { ok: false, status: 400, body: { code: 'bad-request', error: 'Send a JSON body like {"text": "..."}.' } };
   }
-  const { text, voice } = body as { text?: unknown; voice?: unknown };
+  const { text, voice, tone } = body as { text?: unknown; voice?: unknown; tone?: unknown };
   if (typeof text !== 'string' || text.trim().length === 0) {
     return { ok: false, status: 400, body: { code: 'bad-request', error: 'The "text" field is required and cannot be empty.' } };
   }
@@ -109,7 +153,7 @@ export function validateRequest(body: unknown): Validation {
     }
     chosen = match;
   }
-  return { ok: true, text: trimmed, voice: chosen };
+  return { ok: true, text: trimmed, voice: chosen, tone: resolveTone(tone) };
 }
 
 // ----------------------------------------------------------- request build
@@ -123,14 +167,14 @@ export function addPauseTags(text: string): string {
     .trim();
 }
 
-export function buildInteraction(text: string, voice: string): Record<string, unknown> {
+export function buildInteraction(text: string, voice: string, tone: ToneId = DEFAULT_TONE): Record<string, unknown> {
   return {
     model: MODEL,
     input: [
       {
         type: 'text',
         text: addPauseTags(text),
-        annotations: [{ type: 'speech_metadata', style: NARRATOR_STYLE }],
+        annotations: [{ type: 'speech_metadata', style: TONE_STYLES[resolveTone(tone)] }],
       },
     ],
     response_format: { type: 'audio' },
@@ -246,7 +290,13 @@ export type FetchLike = (url: string, init: { method: string; headers: Record<st
 }>;
 
 /** Asks Gemini for the audio and returns it as a WAV. Never logs the key or the text. */
-export async function synthesize(text: string, voice: string, apiKey: string, fetchFn: FetchLike = fetch as unknown as FetchLike): Promise<Uint8Array> {
+export async function synthesize(
+  text: string,
+  voice: string,
+  apiKey: string,
+  fetchFn: FetchLike = fetch as unknown as FetchLike,
+  tone: ToneId = DEFAULT_TONE,
+): Promise<Uint8Array> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let res: Awaited<ReturnType<FetchLike>>;
@@ -254,7 +304,7 @@ export async function synthesize(text: string, voice: string, apiKey: string, fe
     res = await fetchFn(ENDPOINT, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify(buildInteraction(text, voice)),
+      body: JSON.stringify(buildInteraction(text, voice, tone)),
       signal: controller.signal,
     });
   } catch (e) {
@@ -406,7 +456,7 @@ export function createHandler(deps: Deps) {
       return;
     }
     try {
-      const wav = await synthesize(checked.text, checked.voice, key, deps.fetchFn);
+      const wav = await synthesize(checked.text, checked.voice, key, deps.fetchFn, checked.tone);
       res.statusCode = 200;
       res.setHeader('content-type', 'audio/wav');
       res.setHeader('content-length', wav.byteLength);

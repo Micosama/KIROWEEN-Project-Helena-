@@ -184,3 +184,32 @@ test('the app asks createEngine() for a VoiceEngine, so the voice can be swapped
   assert.equal(engine.available(), false);
   assert.ok(engine.plan('One. Two.').length === 2);
 });
+
+test('each tone changes the basic voice: rate, pitch and pauses', async () => {
+  const rates: Record<string, number> = {};
+  for (const tone of ['scary', 'normal', 'projecting', 'preaching'] as const) {
+    const synth = new FakeSynth([voice('Daniel')]);
+    const engine = make(synth);
+    engine.speak(PASSAGE, spy().handlers, { tone });
+    await wait(60);
+    rates[tone] = synth.spoken[0].rate;
+    assert.equal(synth.spoken.length, 3, tone);
+  }
+  assert.equal(rates.normal, 1);
+  assert.ok(rates.preaching < rates.scary && rates.scary < rates.normal);
+});
+
+test('no tone, or an unknown tone, reads Scary; Preaching moves its pitch between chunks', async () => {
+  const a = new FakeSynth([voice('Daniel')]);
+  make(a).speak(PASSAGE, spy().handlers);
+  const b = new FakeSynth([voice('Daniel')]);
+  make(b).speak(PASSAGE, spy().handlers, { tone: 'rude' as never });
+  await wait(60);
+  assert.deepEqual(b.spoken.map((u) => [u.rate, u.pitch]), a.spoken.map((u) => [u.rate, u.pitch]));
+  assert.equal(a.spoken[0].pitch, 0.95);
+
+  const p = new FakeSynth([voice('Daniel')]);
+  make(p).speak(PASSAGE, spy().handlers, { tone: 'preaching' });
+  await wait(60);
+  assert.ok(new Set(p.spoken.map((u) => u.pitch)).size > 1);
+});

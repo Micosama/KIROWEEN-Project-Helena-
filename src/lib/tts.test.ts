@@ -66,8 +66,8 @@ test('model, endpoint and voices come from Google docs, not guesses', () => {
 
 test('requests are validated with clear messages', () => {
   const ok = validateRequest({ text: '  Hello there.  ' });
-  assert.deepEqual(ok, { ok: true, text: 'Hello there.', voice: SERVER_DEFAULT_VOICE });
-  assert.deepEqual(validateRequest({ text: 'Hi', voice: 'kore' }), { ok: true, text: 'Hi', voice: 'Kore' });
+  assert.deepEqual(ok, { ok: true, text: 'Hello there.', voice: SERVER_DEFAULT_VOICE, tone: 'scary' });
+  assert.deepEqual(validateRequest({ text: 'Hi', voice: 'kore' }), { ok: true, text: 'Hi', voice: 'Kore', tone: 'scary' });
 
   for (const bad of [null, 'text', 42, {}, { text: '' }, { text: '   ' }, { text: 7 }]) {
     const r = validateRequest(bad);
@@ -408,10 +408,11 @@ test('highlighting follows the audio: the chunk is chosen by how much has played
 
 test('hashes are stable and depend on the voice and the text', async () => {
   assert.equal(await sha256Hex('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
-  const a = await cacheKey('Algenib', 'Hello');
-  assert.equal(a, await cacheKey('Algenib', 'Hello'));
-  assert.notEqual(a, await cacheKey('Kore', 'Hello'));
-  assert.notEqual(a, await cacheKey('Algenib', 'Hello!'));
+  const a = await cacheKey('Algenib', 'scary', 'Hello');
+  assert.equal(a, await cacheKey('Algenib', 'scary', 'Hello'));
+  assert.notEqual(a, await cacheKey('Kore', 'scary', 'Hello'));
+  assert.notEqual(a, await cacheKey('Algenib', 'scary', 'Hello!'));
+  assert.notEqual(a, await cacheKey('Algenib', 'preaching', 'Hello'), 'the tone is part of the key');
   assert.match(a, /^[0-9a-f]{64}$/);
 });
 
@@ -488,7 +489,7 @@ test('the request body and URL are what the server expects', async () => {
     seen = { url, body: JSON.parse(init?.body ?? '{}'), method: init?.method };
     return response();
   });
-  assert.deepEqual(seen, { url: '/api/tts', body: { text: 'Hello there.', voice: 'Kore' }, method: 'POST' });
+  assert.deepEqual(seen, { url: '/api/tts', body: { text: 'Hello there.', voice: 'Kore', tone: 'scary' }, method: 'POST' });
 });
 
 // ================================================================== engine
@@ -650,7 +651,7 @@ test('natural voice: prepares, requests once, plays the audio and never touches 
   await ev.done;
 
   assert.equal(r.calls.length, 1);
-  assert.deepEqual(r.calls[0].body, { text: PASSAGE, voice: 'Algenib' });
+  assert.deepEqual(r.calls[0].body, { text: PASSAGE, voice: 'Algenib', tone: 'scary' });
   assert.equal(ev.log[0], 'preparing');
   assert.ok(ev.log.includes('chunk:0'));
   assert.equal(ev.log[ev.log.length - 1], 'end');
@@ -699,7 +700,7 @@ test('audio is kept on the device only for built-in demo text, never for pasted 
   const a = events();
   pasted.engine.speak(PASSAGE, a.handlers, { persist: false });
   await a.done;
-  const key = await cacheKey('Algenib', PASSAGE);
+  const key = await cacheKey('Algenib', 'scary', PASSAGE);
   assert.ok(await pasted.session.get(key), 'kept for this visit');
   assert.equal(await pasted.persistent.get(key), null, 'not written to the device');
 
@@ -821,4 +822,45 @@ test('createEngine: natural gives the Gemini voice, otherwise the basic one', ()
   assert.equal(createEngine({ natural: true }).id, 'gemini-tts');
   assert.equal(createEngine().id, 'speech-synthesis');
   assert.equal(createEngine({ natural: false }).id, 'speech-synthesis');
+});
+
+test('tones: the tone is sent and cached separately, and demo audio is used for Scary only', async () => {
+  const manifest: Manifest = { version: 1, model: MODEL, voice: 'Algenib', items: { [await sha256Hex(PASSAGE)]: ['/audio/demo-1.wav'] } };
+
+  const scary = rig({ manifest });
+  const a = events();
+  scary.engine.speak(PASSAGE, a.handlers, { persist: true, tone: 'scary' });
+  await a.done;
+  assert.equal(scary.calls.length, 0, 'Scary uses the pre-generated clip');
+  assert.equal(scary.statics.length, 1);
+
+  const preach = rig({ manifest });
+  const b = events();
+  preach.engine.speak(PASSAGE, b.handlers, { persist: true, tone: 'preaching' });
+  await b.done;
+  assert.equal(preach.statics.length, 0, 'demo audio is Scary, so it is not used for another tone');
+  assert.equal(preach.calls.length, 1);
+  assert.deepEqual(preach.calls[0].body, { text: PASSAGE, voice: 'Algenib', tone: 'preaching' });
+  assert.ok(await preach.session.get(await cacheKey('Algenib', 'preaching', PASSAGE)));
+  assert.equal(await preach.session.get(await cacheKey('Algenib', 'scary', PASSAGE)), null);
+
+  // replay in the same tone makes no new request; another tone does
+  const c = events();
+  preach.engine.speak(PASSAGE, c.handlers, { tone: 'preaching' });
+  await c.done;
+  assert.equal(preach.calls.length, 1);
+  const d = events();
+  preach.engine.speak(PASSAGE, d.handlers, { tone: 'normal' });
+  await d.done;
+  assert.equal(preach.calls.length, 2);
+});
+
+test('tones: when the natural voice fails, the basic voice is asked for the same tone', async () => {
+  const r = rig();
+  r.setServer(() => response({ ok: false, status: 503, code: 'no-key' }));
+  const ev = events();
+  r.engine.speak(PASSAGE, ev.handlers, { tone: 'projecting' });
+  await ev.done;
+  assert.equal(ev.fallbackNote, 'Using the basic voice.');
+  assert.equal(r.basic.spoken[0].options?.tone, 'projecting');
 });

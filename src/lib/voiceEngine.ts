@@ -18,6 +18,8 @@
 import { GeminiEngine } from './geminiEngine.ts';
 import { pickBestVoice, planSpeech } from './narration.ts';
 import type { Chunk, VoiceInfo } from './narration.ts';
+import { getTone, pitchForChunk } from './tones.ts';
+import type { ToneId } from './tones.ts';
 
 export interface NarrationHandlers {
   /** The chunk with this index (see planSpeech) is about to be spoken. */
@@ -35,6 +37,8 @@ export interface NarrationHandlers {
 export interface SpeakOptions {
   /** True when the text is built-in public-domain text, so its audio may be kept on this device. */
   persist?: boolean;
+  /** How to read it. Unknown or missing means Scary. */
+  tone?: ToneId;
 }
 
 export interface Narration {
@@ -81,10 +85,11 @@ interface Synth {
 type UtteranceCtor = new (text: string) => Utterance;
 
 export interface SynthOptions {
-  /** Slightly slower than normal. */
+  /** Overrides the tone's rate. Normally left out, so the tone decides. */
   rate?: number;
+  /** Overrides the tone's pitch (and turns off its pitch wave). */
   pitch?: number;
-  /** Multiplies every pause. Tests use a tiny value. */
+  /** Multiplies every pause, on top of the tone's own. Tests use a tiny value. */
   pauseScale?: number;
   /** Injected in tests. */
   synth?: Synth | null;
@@ -97,16 +102,16 @@ export class SpeechSynthesisEngine implements VoiceEngine {
   readonly id = 'speech-synthesis';
   readonly label = "Your browser's voice";
 
-  private readonly rate: number;
-  private readonly pitch: number;
+  private readonly rate: number | undefined;
+  private readonly pitch: number | undefined;
   private readonly pauseScale: number;
   private readonly synth: Synth | null;
   private readonly Utt: UtteranceCtor | null;
   private chosen: SynthVoice | null = null;
 
   constructor(opts: SynthOptions = {}) {
-    this.rate = opts.rate ?? 0.9;
-    this.pitch = opts.pitch ?? 0.95;
+    this.rate = opts.rate;
+    this.pitch = opts.pitch;
     this.pauseScale = opts.pauseScale ?? 1;
     const w = typeof window !== 'undefined' ? (window as unknown as { speechSynthesis?: Synth; SpeechSynthesisUtterance?: UtteranceCtor }) : {};
     this.synth = opts.synth !== undefined ? opts.synth : (w.speechSynthesis ?? null);
@@ -163,7 +168,8 @@ export class SpeechSynthesisEngine implements VoiceEngine {
     }
   }
 
-  speak(text: string, h: NarrationHandlers): Narration {
+  speak(text: string, h: NarrationHandlers, options: SpeakOptions = {}): Narration {
+    const tone = getTone(options.tone);
     const synth = this.synth;
     const Utt = this.Utt;
     let stopped = false;
@@ -193,8 +199,8 @@ export class SpeechSynthesisEngine implements VoiceEngine {
           return;
         }
         const u = new Utt(chunks[i].spoken);
-        u.rate = this.rate;
-        u.pitch = this.pitch;
+        u.rate = this.rate ?? tone.browser.rate;
+        u.pitch = this.pitch ?? pitchForChunk(tone, i);
         if (voice) {
           u.voice = voice;
           u.lang = voice.lang;
@@ -203,7 +209,7 @@ export class SpeechSynthesisEngine implements VoiceEngine {
         }
         u.onend = () => {
           if (stopped) return;
-          timer = setTimeout(() => next(i + 1), chunks[i].pauseMs * this.pauseScale);
+          timer = setTimeout(() => next(i + 1), chunks[i].pauseMs * tone.browser.pauseScale * this.pauseScale);
         };
         u.onerror = (e) => {
           if (stopped) return;

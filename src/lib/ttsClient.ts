@@ -1,3 +1,5 @@
+import { DEFAULT_TONE, type ToneId } from './tones.ts';
+
 /**
  * Browser side of the natural voice: how a passage is split into requests, how audio is cached,
  * how pre-generated demo audio is found, and how a request to /api/tts is made and judged.
@@ -127,9 +129,9 @@ export async function sha256Hex(s: string): Promise<string> {
   return `f${(4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16)}`;
 }
 
-/** The cache key for one request: the voice and the exact text. */
-export function cacheKey(voice: string, text: string): Promise<string> {
-  return sha256Hex(`${CACHE_VERSION}|${voice}|${text}`);
+/** The cache key for one request: the voice, the reading tone and the exact text. */
+export function cacheKey(voice: string, tone: ToneId, text: string): Promise<string> {
+  return sha256Hex(`${CACHE_VERSION}|${voice}|${tone}|${text}`);
 }
 
 // ------------------------------------------------------------------- caches
@@ -214,7 +216,7 @@ export type FetchFn = (input: string, init?: { method?: string; headers?: Record
 const REQUEST_TIMEOUT_MS = 60_000;
 
 /** Asks /api/tts for one clip. Throws a TtsFailure that says why, so the screen can fall back. */
-export async function requestAudio(text: string, voice: string, fetchFn: FetchFn, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Blob> {
+export async function requestAudio(text: string, voice: string, fetchFn: FetchFn, timeoutMs = REQUEST_TIMEOUT_MS, tone: ToneId = DEFAULT_TONE): Promise<Blob> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let res: ResponseLike;
@@ -222,7 +224,7 @@ export async function requestAudio(text: string, voice: string, fetchFn: FetchFn
     res = await fetchFn(TTS_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text, voice }),
+      body: JSON.stringify({ text, voice, tone }),
       signal: controller.signal,
     });
   } catch (e) {

@@ -27,6 +27,8 @@ import {
   requestAudio,
   sha256Hex,
 } from './ttsClient.ts';
+import { DEFAULT_TONE, getTone } from './tones.ts';
+import type { ToneId } from './tones.ts';
 import type { AudioStore, FailureReason, FetchFn, Manifest, Part } from './ttsClient.ts';
 import type { Narration, NarrationHandlers, SpeakOptions, VoiceEngine } from './voiceEngine.ts';
 
@@ -152,12 +154,12 @@ export class GeminiEngine implements VoiceEngine {
   }
 
   /** Finds or makes the audio for every part of the passage. Throws a TtsFailure if it cannot. */
-  private async obtain(text: string, persist: boolean): Promise<{ parts: Part[]; blobs: Blob[] }> {
+  private async obtain(text: string, persist: boolean, tone: ToneId): Promise<{ parts: Part[]; blobs: Blob[] }> {
     const parts = planRequests(text);
     if (!parts || parts.length === 0) throw new TtsFailure('too-long');
 
-    // 1. audio pre-generated for the built-in demo passages
-    const manifest = await this.getManifest();
+    // 1. audio pre-generated for the built-in demo passages (made in the Scary tone only)
+    const manifest = tone === DEFAULT_TONE ? await this.getManifest() : null;
     if (manifest) {
       const files = manifest.items[await sha256Hex(text)];
       if (files && files.length === parts.length) {
@@ -170,7 +172,7 @@ export class GeminiEngine implements VoiceEngine {
     }
 
     // 2. clips already made, then 3. the server for whatever is missing
-    const keys = await Promise.all(parts.map((p) => cacheKey(this.voice, p.text)));
+    const keys = await Promise.all(parts.map((p) => cacheKey(this.voice, tone, p.text)));
     const blobs: Array<Blob | null> = await Promise.all(
       keys.map(async (k) => (await this.session.get(k)) ?? (this.persistent ? await this.persistent.get(k) : null)),
     );
@@ -179,7 +181,7 @@ export class GeminiEngine implements VoiceEngine {
       if (!this.isOnline()) throw new TtsFailure('offline');
       await Promise.all(
         missing.map(async (i) => {
-          const blob = await requestAudio(parts[i].text, this.voice, this.fetchFn, this.timeoutMs);
+          const blob = await requestAudio(parts[i].text, this.voice, this.fetchFn, this.timeoutMs, tone);
           blobs[i] = blob;
           await this.session.put(keys[i], blob);
           if (persist && this.persistent) await this.persistent.put(keys[i], blob);
@@ -275,7 +277,7 @@ export class GeminiEngine implements VoiceEngine {
     void (async () => {
       let got: { parts: Part[]; blobs: Blob[] };
       try {
-        got = await this.obtain(text, options.persist === true);
+        got = await this.obtain(text, options.persist === true, getTone(options.tone).id);
       } catch (e) {
         toBasic(e instanceof TtsFailure ? e.reason : 'server', 0);
         return;

@@ -82,7 +82,7 @@ async function main(): Promise<void> {
     try {
       for (let i = 0; i < parts.length; i += 1) {
         console.log(`${chapter.id}: making part ${i + 1} of ${parts.length}...`);
-        const wav = await withRetries(() => synthesize(parts[i].text, DEFAULT_VOICE, key));
+        const wav = await withRetries(() => synthesize(parts[i].text, DEFAULT_VOICE, key, undefined, 'scary'));
         await writeFile(`${OUT_DIR}/${names[i]}`, wav);
         console.log(`  saved ${names[i]} (${Math.round(wav.length / 1024)} KB)`);
         await sleep(PAUSE_BETWEEN_REQUESTS_MS);
