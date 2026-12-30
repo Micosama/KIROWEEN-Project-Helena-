@@ -12,7 +12,8 @@ test('bundled demo chapters are clean public-domain text', () => {
   assert.match(FRANKENSTEIN_SOURCE.url, /gutenberg\.org\/ebooks\/84$/);
   for (const ch of FRANKENSTEIN_CHAPTERS) {
     assert.ok(ch.text.length > 10000, ch.id);
-    assert.ok(/^[\x09\x0a\x20-\x7e]+$/.test(ch.text), `${ch.id} has odd characters`);
+    const odd = [...ch.text].filter((c) => !(c === '\n' || c === '\t' || (c >= ' ' && c <= '~')));
+    assert.equal(odd.length, 0, `${ch.id} has odd characters: ${odd.slice(0, 5).join('')}`);
     assert.ok(!ch.text.includes('***'), `${ch.id} still has Gutenberg markers`);
     assert.ok(!ch.text.includes('_'), `${ch.id} still has italic markers`);
     assert.ok(!/^Chapter \d+/m.test(ch.text), `${ch.id} still has its heading`);

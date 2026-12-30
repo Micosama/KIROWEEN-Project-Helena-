@@ -94,7 +94,7 @@ export function splitBookSentences(text: string): Sentence[] {
     if (!paragraphBreak) {
       const upToHere = text.slice(Math.max(start, m.index - 6), m.index + 1);
       if (m[1] === '.' && ABBREVIATION.test(upToHere)) continue;
-      if (next !== undefined && !/[A-Z"“'‘(\[0-9]/.test(next)) continue;
+      if (next !== undefined && !/[A-Z"“'‘([0-9]/.test(next)) continue;
     }
     push(start, m.index + m[1].length);
     start = m.index + m[0].length;

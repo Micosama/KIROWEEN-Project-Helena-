@@ -52,7 +52,7 @@ Finish each section before starting the next. Cut from the bottom if time runs s
 
 ## 6. Book Room upgrade: PDFs, chapters, downloads, tones (requirement 11)
 Work is on the branch `book-room-upgrade`. `main` is frozen (see `.kiro/steering/git-workflow.md`).
-- [ ] 6.1 Fix the two existing lint errors first: `src/lib/tension.ts` line 97 (`no-useless-escape`) and `src/lib/book.test.ts` line 15 (`no-control-regex`).
+- [x] 6.1 Fix the two existing lint errors first: `src/lib/tension.ts` line 97 (`no-useless-escape`) and `src/lib/book.test.ts` line 15 (`no-control-regex`). (Reproduced and cleared with a core-rules approximation of ESLint; the real `npm run check` is 6.8.)
 - [ ] 6.2 Read PDFs in the browser with pdf.js (`pdfjs-dist`): drop or pick, progress bar, size limit, friendly errors for scanned, password-protected, too-large and not-a-PDF files, public-domain confirmation before loading, memory only.
 - [ ] 6.3 `src/lib/chapters.ts` (pure): heading detection, PDF outline, table of contents not mistaken for chapters, page ranges, never invent a title. Tests: a normal book, a book with no headings, a table of contents, and empty input.
 - [ ] 6.4 Chapter list in the Book Room. The picked chapter feeds the tension scorer and page 301. With no chapters: whole text or typed page ranges.
