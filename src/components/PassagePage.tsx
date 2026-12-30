@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Chunk } from '../lib/narration.ts';
+import { DEFAULT_TONE, TONES, getTone } from '../lib/tones.ts';
+import type { ToneId } from '../lib/tones.ts';
+import { NO_TITLE } from '../lib/chapters.ts';
 import { createEngine } from '../lib/voiceEngine.ts';
 import type { Narration } from '../lib/voiceEngine.ts';
 import type { BookResult } from './BookRoomPage.tsx';
@@ -14,6 +17,30 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
     <div className="row">
       <div className="label">{label}</div>
       <div className="val">{children}</div>
+    </div>
+  );
+}
+
+/** The four reading tones as a row of buttons. Used on the page and on the read-aloud screen. */
+function TonePicker({ tone, onTone, id }: { tone: ToneId; onTone: (t: ToneId) => void; id: string }) {
+  const current = getTone(tone);
+  return (
+    <div className="tones">
+      <div className="label" id={`${id}-label`}>Reading tone</div>
+      <div className="kinds" role="group" aria-labelledby={`${id}-label`}>
+        {TONES.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className={`chip${t.id === tone ? ' is-current' : ''}`}
+            aria-pressed={t.id === tone}
+            onClick={() => onTone(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <p className="hint">{current.hint}</p>
     </div>
   );
 }
@@ -34,6 +61,7 @@ export function PassagePage({ book, onGo }: { book: BookResult | null; onGo: (n:
   // so it starts on there. For text the user pasted it starts off and they choose.
   const [useNatural, setUseNatural] = useState(() => book?.bundled === true);
   const engine = useNatural ? natural : basic;
+  const [tone, setTone] = useState<ToneId>(DEFAULT_TONE);
   const [reading, setReading] = useState<Reading>({ status: 'closed' });
   const [voiceName, setVoiceName] = useState('');
   const [fallbackNote, setFallbackNote] = useState('');
@@ -62,10 +90,11 @@ export function PassagePage({ book, onGo }: { book: BookResult | null; onGo: (n:
   const { passage, source } = book;
   const b = passage.breakdown;
   const canRead = engine.available();
-  const reasonOff = book.bundled ? '' : ' It is off by default for text you pasted.';
+  const reasonOff = book.bundled ? '' : ' It is off by default for text you pasted or opened from a PDF.';
+  const demoNote = book.bundled && tone !== DEFAULT_TONE ? ' The ready-made demo audio is only in the Scary tone, so this tone is made live.' : '';
 
   // Called straight from the tap, because phones only let a tap start speech.
-  const read = () => {
+  const read = (withTone: ToneId = tone) => {
     narration.current?.stop();
     setFallbackNote('');
     setReading({ status: 'preparing' });
@@ -82,8 +111,14 @@ export function PassagePage({ book, onGo }: { book: BookResult | null; onGo: (n:
           void basic.prepare().then((v) => setVoiceName(v.voice));
         },
       },
-      { persist: book.bundled },
+      { persist: book.bundled, tone: withTone },
     );
+  };
+
+  // Changing the tone while reading starts the passage again in the new tone.
+  const changeTone = (t: ToneId) => {
+    setTone(t);
+    if (reading.status !== 'closed') read(t);
   };
 
   const close = () => {
@@ -94,7 +129,10 @@ export function PassagePage({ book, onGo }: { book: BookResult | null; onGo: (n:
 
   return (
     <PageFrame num={301} title="The tense passage">
-      <Row label="FROM">{source}</Row>
+      <Row label="FROM">
+        {source}
+        {book.checkTitle && <> <span className="pill">{NO_TITLE}</span></>}
+      </Row>
       <Row label="TENSION">
         <b>{passage.score}</b> points per 100 words
         <span className="meter" aria-hidden="true">
@@ -126,8 +164,10 @@ export function PassagePage({ book, onGo }: { book: BookResult | null; onGo: (n:
         </label>
       )}
 
+      <TonePicker tone={tone} onTone={changeTone} id="tone-page" />
+
       <div className="actions">
-        <button type="button" className="btn btn-primary" onClick={read} disabled={!canRead} aria-describedby="read-help">
+        <button type="button" className="btn btn-primary" onClick={() => read()} disabled={!canRead} aria-describedby="read-help">
           Read aloud
         </button>
         <button type="button" className="btn" onClick={() => onGo(300)}>
@@ -138,7 +178,7 @@ export function PassagePage({ book, onGo }: { book: BookResult | null; onGo: (n:
         {!canRead
           ? "This browser can't read aloud. You can still read the passage here."
           : useNatural
-            ? `The natural voice sends this passage to Google's Gemini, through Helena's server, to be spoken. Helena does not store it and asks Google not to keep it. If it fails, the basic voice takes over.${reasonOff}`
+            ? `The natural voice sends this passage to Google's Gemini, through Helena's server, to be spoken. Helena does not store it and asks Google not to keep it. If it fails, the basic voice takes over.${reasonOff}${demoNote}`
             : 'Uses your browser’s own basic voice. Nothing is uploaded.'}
       </p>
       {fallbackNote && reading.status === 'closed' && <p className="hint">{fallbackNote}</p>}
@@ -153,7 +193,10 @@ export function PassagePage({ book, onGo }: { book: BookResult | null; onGo: (n:
             voiceName={voiceName}
             note={fallbackNote}
             onStop={close}
-            onAgain={read}
+            onAgain={() => read()}
+            tone={tone}
+            onTone={changeTone}
+            natural={useNatural}
           />,
           document.body,
         )}
@@ -172,6 +215,10 @@ interface ReadingViewProps {
   note: string;
   onStop: () => void;
   onAgain: () => void;
+  tone: ToneId;
+  onTone: (t: ToneId) => void;
+  /** True when the natural voice is switched on. */
+  natural: boolean;
 }
 
 function statusLine(reading: ReadingViewProps['reading']): string {
@@ -187,7 +234,7 @@ function statusLine(reading: ReadingViewProps['reading']): string {
   }
 }
 
-function ReadingView({ text, chunks, reading, voiceName, note, onStop, onAgain }: ReadingViewProps) {
+function ReadingView({ text, chunks, reading, voiceName, note, onStop, onAgain, tone, onTone, natural }: ReadingViewProps) {
   const current = reading.status === 'reading' ? reading.chunk : reading.status === 'done' ? chunks.length : -1;
   const currentRef = useRef<HTMLSpanElement>(null);
   const mainButton = useRef<HTMLButtonElement>(null);
@@ -244,7 +291,12 @@ function ReadingView({ text, chunks, reading, voiceName, note, onStop, onAgain }
         <p className={`reader-status${reading.status === 'error' ? ' is-error' : ''}`} role="status" aria-live="polite">
           {statusLine(reading)}
         </p>
-        {note && <p className="reader-note">{note}</p>}
+        {note ? (
+          <p className="reader-note">{note}</p>
+        ) : (
+          natural && <p className="reader-note">The natural voice sends this passage to Google.</p>
+        )}
+        <TonePicker tone={tone} onTone={onTone} id="tone-reader" />
         <div className="actions">
           {(reading.status === 'done' || reading.status === 'error') && (
             <button type="button" className="btn btn-primary" onClick={onAgain}>

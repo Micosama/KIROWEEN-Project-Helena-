@@ -15,6 +15,7 @@ import type { SampleNotice } from './demo/notices.ts';
 import { SAMPLE_VOICE_NOTE } from './demo/voice.ts';
 import { extractEssentials } from './lib/essentials.ts';
 import { extractNotice } from './lib/extraction/index.ts';
+import type { LoadedBook } from './lib/loadedBook.ts';
 import { friendlyStatus, prepareImage, readImage } from './lib/ocr.ts';
 
 function parsePage(hash: string): number | null {
@@ -42,8 +43,8 @@ function About({ onGo }: { onGo: (n: number) => void }) {
       <h2 className="subhead">Privacy</h2>
       <ul className="plain">
         <li>Everything is processed in your browser.</li>
-        <li>Pictures, recordings and transcripts are not stored or uploaded. Close the tab and they are gone.</li>
-        <li>Notices, voice notes and tension scores are read by simple rules, so they can be wrong. The one AI service is the optional natural narration in the Book Room: it sends the passage being read to Google's Gemini through Helena's server, and falls back to your browser's voice if it fails.</li>
+        <li>Pictures, recordings, transcripts, pasted text and PDFs are not stored or uploaded. Close the tab and they are gone. A PDF is read in your browser, and the downloads you make are built there too.</li>
+        <li>Notices, voice notes and tension scores are read by simple rules, so they can be wrong. The one AI service is the optional natural narration in the Book Room: it sends only the passage being read to Google's Gemini through Helena's server (never the whole book), and falls back to your browser's voice if it fails.</li>
         <li>Phone numbers and emails are masked in the shareable view (page 104).</li>
         <li>The OCR engine files come from a public CDN on first use. Your picture does not.</li>
         <li>Speech-to-text is done by your browser. In Chrome and Edge the audio goes to the browser maker's speech service. Type instead for fully private use.</li>
@@ -69,6 +70,8 @@ export default function App() {
   const [voice, setVoice] = useState<VoiceResult | null>(null);
   // Book room: the tense passage found on 300, shown on 301.
   const [book, setBook] = useState<BookResult | null>(null);
+  // A PDF the user opened. Memory only: never written to storage, gone when removed or when the tab closes.
+  const [loadedBook, setLoadedBook] = useState<LoadedBook | null>(null);
 
   // Free the previous picture from memory whenever it is replaced.
   useEffect(() => {
@@ -208,6 +211,12 @@ export default function App() {
   } else if (page === 300) {
     body = (
       <BookRoomPage
+        loaded={loadedBook}
+        onLoaded={setLoadedBook}
+        onRemove={() => {
+          setLoadedBook(null);
+          setBook((b) => (b && !b.bundled ? null : b));
+        }}
         onResult={(r) => {
           setBook(r);
           go(301);
